@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Birrario</title>
+<meta name="theme-color" content="#2b1a0e">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Birrario">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fbf6ec;--card:#fff;--ink:#22170e;--mute:#6f5d4b;--line:#eadcc4;--amber:#e8a12e;--stout:#2b1a0e;--acc:#c8341f}
+@media(prefers-color-scheme:dark){:root{--bg:#17110b;--card:#231a11;--ink:#f5ead8;--mute:#b9a68e;--line:#3a2c1e}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:hidden}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+button,input,textarea,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+header{background:var(--stout);color:#fbf0dc;padding:calc(14px + env(safe-area-inset-top)) 16px 12px}
+.hw,main{max-width:1100px;margin:0 auto}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+header h1{font-size:30px;color:var(--amber)}
+#count{color:#d9c4a2;font-size:15px}
+#who{background:none;border:0;color:#d9c4a2;padding:2px 0;font-size:14px;text-decoration:underline}
+.tabs{display:flex;gap:4px;margin-top:8px;border-bottom:1px solid #4a3523}
+.tabs button{flex:1;height:42px;border:0;background:none;color:#d9c4a2;font-weight:600;border-bottom:3px solid transparent}
+.tabs button[aria-selected=true]{color:var(--amber);border-bottom-color:var(--amber)}
+.search{margin-top:10px;position:relative}
+.search input{width:100%;height:46px;border-radius:12px;border:0;padding:0 14px 0 42px;background:#fbf0dc;color:#22170e}
+.search svg{position:absolute;left:13px;top:13px}
+.chips{display:flex;gap:8px;margin-top:10px;overflow-x:auto}
+.chips button{flex:none;height:36px;padding:0 14px;border-radius:18px;border:1px solid #5a4330;background:transparent;color:#fbf0dc}
+.chips button[aria-pressed=true]{background:var(--amber);border-color:var(--amber);color:#22170e;font-weight:600}
+main{padding:16px 16px 110px}
+.msg{color:var(--mute);text-align:center;padding:40px 10px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;text-align:left;padding:0;display:flex;flex-direction:column}
+.ph{aspect-ratio:3/4;background:#2b1a0e;display:grid;place-items:center;overflow:hidden;position:relative}
+.ph img{width:100%;height:100%;object-fit:contain;display:block}
+.ph span{font-family:"Barlow Condensed";font-size:20px;color:#d9c4a2;font-weight:600;text-align:center;padding:8px}
+.tag{font-weight:600;position:absolute;top:8px;left:8px;background:#2b1a0ecc;color:#fbf0dc;font-size:12px;padding:2px 8px;border-radius:10px}
+.cb{padding:9px 11px 11px}
+.cb h3{font-size:19px}
+.cb p{margin:2px 0 0;color:var(--mute);font-size:14px}
+.cb .by{font-size:13px;margin-top:4px}
+.st{color:var(--amber);font-size:15px;letter-spacing:1px;margin-top:3px}
+.st small{color:var(--mute);letter-spacing:0;margin-left:4px}
+#add{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));height:56px;padding:0 22px;border-radius:28px;border:0;background:var(--acc);color:#fff;font-weight:600;font-size:17px;box-shadow:0 6px 18px #0004}
+.ov{position:fixed;inset:0;background:#000a;z-index:20;display:none;align-items:flex-end;justify-content:center}
+.ov.on{display:flex}
+.sh{background:var(--bg);width:100%;max-width:560px;max-height:94vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px 26px}
+@media(min-width:700px){.ov{align-items:center}.sh{border-radius:18px}}
+.sh h2{font-size:28px;margin-bottom:10px}
+.x{float:right;width:44px;height:44px;border-radius:22px;border:0;background:var(--line);font-size:22px;line-height:1}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+.in{width:100%;height:46px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 12px}
+textarea.in{height:84px;padding:10px 12px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pick{display:flex;gap:12px;align-items:center;margin-bottom:8px}
+.pick .ph{width:86px;flex:none;border-radius:10px}
+.btn{height:48px;padding:0 18px;border-radius:12px;border:0;background:var(--amber);color:#22170e;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
+.btn2{height:46px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:inline-flex;align-items:center;justify-content:center}
+.sm{height:36px;padding:0 12px;font-size:14px}
+.wide{width:100%;margin:0 0 10px;font-size:18px;height:60px}
+.danger{color:var(--acc)}
+.note{font-size:14px;color:var(--mute);margin-top:6px}
+.flash{background:var(--card);border-left:4px solid var(--amber);padding:8px 12px;border-radius:8px;margin-bottom:8px}
+.dup{background:#fde7c4;color:#5a3a0c;border-radius:10px;padding:8px 12px;margin-top:8px;font-size:14px}
+.err{color:var(--acc);font-size:14px;margin-top:8px}
+.gal{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory}
+.gal .ph{flex:0 0 100%;scroll-snap-align:start;border-radius:14px;aspect-ratio:3/4;max-height:58vh}
+.meta{color:var(--mute);margin:6px 0 0}
+.stars{display:flex;gap:4px;margin-top:4px}
+.stars button{width:46px;height:46px;border:0;background:transparent;font-size:32px;color:var(--line);padding:0}
+.stars button.on{color:var(--amber)}
+.rev{border-top:1px solid var(--line);padding:12px 0}
+.rev p{margin:4px 0 0;white-space:pre-wrap}
+.rev .acts{margin-top:6px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.people{display:grid;gap:10px;margin-top:10px}
+.people .btn{width:100%;font-size:18px}
+.codebox{display:flex;gap:8px;margin-top:6px}
+.codebox .in{flex:1}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{flex:1;height:44px;border:0;background:var(--card)}
+.seg button[aria-pressed=true]{background:var(--amber);color:#22170e;font-weight:600}
+details{margin-top:14px;border-top:1px solid var(--line);padding-top:6px}
+summary{font-weight:600;padding:8px 0;cursor:pointer}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.box h3{font-size:22px;margin-bottom:8px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--stout);color:#fbf0dc;border-radius:14px;padding:12px 14px}
+.kpi b{display:block;font-family:"Barlow Condensed";font-size:38px;line-height:1;color:var(--amber)}
+.bar{display:grid;grid-template-columns:minmax(0,9em) 1fr auto;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.bar span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar i{display:block;height:12px;background:var(--amber);border-radius:6px}
+.cks{display:flex;flex-wrap:wrap;gap:8px}
+.ck{display:inline-flex;align-items:center;gap:8px;margin:0;font-weight:500;font-size:15px;background:var(--bg);border:1px solid var(--line);border-radius:22px;padding:0 14px;min-height:44px;cursor:pointer}
+.ck input{width:20px;height:20px;accent-color:var(--amber);margin:0}
+.ck:has(input:checked){border-color:var(--amber);background:#e8a12e22}
+.banner{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--amber);border-radius:12px;padding:10px 12px;margin-bottom:12px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.banner.off{border-left-color:var(--acc)}
+.tag.warn{background:#c8341fdd;color:#fff;top:auto;bottom:8px}
+.stats2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px}
+.spin{display:inline-block;width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--amber);border-radius:50%;animation:sp 1s linear infinite;vertical-align:-3px;margin-right:8px}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---- tema Birrario: blu notte, oro, crema da etichetta, legno ---- */
+:root{--bg:#f6f1e6;--card:#fffdf8;--ink:#1d2433;--mute:#6b6f7c;--line:#e7dcc6;--amber:#d9a521;--gold:#e3b341;--navy:#1f2f47;--navy2:#15213a;--wood:#b07a45;--acc:#c2452d;--stout:#1f2f47}
+@media(prefers-color-scheme:dark){:root{--bg:#121a2a;--card:#1b263b;--ink:#f3ecdd;--mute:#a9b0bf;--line:#2b3954}}
+body{background:var(--bg)}
+header{background:linear-gradient(180deg,var(--navy) 0%,var(--navy2) 100%);border-bottom:5px solid var(--wood);box-shadow:0 6px 18px #0002}
+.brand{display:flex;align-items:center;gap:12px}
+.brand img{width:44px;height:44px;border-radius:12px;box-shadow:0 2px 8px #0005;flex:none}
+header h1{font-family:"Playfair Display",Georgia,serif;font-weight:800;font-size:32px;color:var(--gold);letter-spacing:.5px}
+#count{color:#e9dfc7;font-weight:600}
+#who{display:inline-flex;align-items:center;gap:8px;color:#e9dfc7;text-decoration:none;margin-top:6px;font-size:15px}
+#who u{opacity:.7}
+.tabs{border-bottom:0;background:#ffffff14;border-radius:14px;padding:4px;gap:4px;margin-top:12px}
+.tabs button{border:0;border-radius:10px;color:#e9dfc7;height:40px}
+.tabs button[aria-selected=true]{background:var(--gold);color:var(--navy2)}
+.search input{background:#fffdf8;box-shadow:inset 0 0 0 1px #e7dcc6}
+.chips button{border-color:#ffffff33;color:#f3ecdd}
+.chips button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--navy2)}
+.card{border:0;border-radius:18px;box-shadow:0 2px 10px #1d24331a,0 0 0 1px var(--line);transition:transform .15s}
+.card:active{transform:scale(.98)}
+.ph{background:radial-gradient(120% 90% at 50% 15%,#2c4163 0%,#15213a 75%)}
+.ph span{font-family:"Playfair Display",Georgia,serif;color:#e9dfc7}
+.cb h3{font-family:"Playfair Display",Georgia,serif;font-weight:700;font-size:19px;line-height:1.15}
+.st{color:var(--gold)}
+.tag{background:#15213ad9;border:1px solid #e3b34166;color:#f3ecdd}
+.btn{background:linear-gradient(180deg,#e9bd4f,#d9a521);color:var(--navy2);box-shadow:0 2px 0 #b0861a}
+.btn2{border-color:var(--line)}
+#add{background:linear-gradient(180deg,#e9bd4f,#d9a521);color:var(--navy2);box-shadow:0 8px 22px #1d243355,0 2px 0 #b0861a}
+.sh{background:var(--bg)}
+.sh h2{font-family:"Playfair Display",Georgia,serif;font-weight:800}
+.flash{border-left-color:var(--gold)}
+.kpi{background:linear-gradient(180deg,var(--navy),var(--navy2));border-bottom:4px solid var(--wood)}
+.kpi b{font-family:"Playfair Display",Georgia,serif;color:var(--gold)}
+.bar i{background:linear-gradient(90deg,#e9bd4f,#d9a521)}
+.box{border-radius:18px;box-shadow:0 2px 10px #1d24330f}
+.box h3{font-family:"Playfair Display",Georgia,serif}
+/* persone: ognuno il suo colore */
+.av{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;color:#fff;font-weight:700;font-size:14px;flex:none;box-shadow:0 0 0 2px var(--card)}
+.av{position:relative;overflow:hidden}.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.av.lg{width:40px;height:40px;font-size:18px}
+.av.xl{width:96px;height:96px;font-size:40px;box-shadow:0 0 0 4px var(--card),0 4px 14px #0003}
+.scan{position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:4/3}.scan video{width:100%;height:100%;object-fit:cover;display:block}
+[hidden]{display:none!important}
+.bigscan{width:100%;margin-top:12px;border:0;border-radius:18px;background:linear-gradient(180deg,#e9bd4f,#d9a521);color:var(--navy2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:14px 10px 12px;box-shadow:0 3px 0 #b0861a,0 8px 20px #0003}
+.bigscan span{font-family:"Playfair Display",Georgia,serif;font-weight:800;font-size:20px}
+.step{display:flex;align-items:center;gap:8px;font-weight:700;margin:6px 0 8px}.step b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--gold);color:var(--navy2);font-size:14px}
+.hit{flex-direction:row!important;width:100%;margin-bottom:8px}.hit .ph{width:64px;flex:none;aspect-ratio:3/4}.hit .cb h3{font-size:17px}
+.prof{clear:both;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.avs{display:flex;margin-top:6px}.avs .av{width:24px;height:24px;font-size:12px;margin-right:-6px}
+.pname{font-weight:700;font-size:17px}
+@media(prefers-color-scheme:dark){.stars button{color:#3d4d6b}.stars button.on{color:var(--gold)}.dup{background:#4a3a14;color:#f6e7bf}.flash{background:#1f2c44}.ph span{color:#cfc4ab}.btn2{background:#1f2c44}}
+.rev{border:0;background:var(--card);border-radius:16px;padding:12px 14px;margin:10px 0;box-shadow:0 1px 6px #1d243314;border-left:6px solid var(--pc,#d9a521)}
+.rev .rh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.rev .rh .st{margin:0}
+.rev p{margin:8px 0 0;font-size:16px}
+.people .btn{justify-content:flex-start;gap:14px;background:var(--card);color:var(--ink);box-shadow:0 0 0 2px var(--pc) inset,0 2px 0 var(--pc);height:60px;font-size:19px}
+
+/* ---- spazi e ritmo ---- */
+header{padding:calc(16px + env(safe-area-inset-top)) 16px 14px}
+.top{align-items:center}
+#count{background:#ffffff1a;padding:4px 12px;border-radius:999px;font-size:14px;white-space:nowrap}
+#who{margin-top:10px}
+.tabs{margin-top:14px}
+.bigscan{margin-top:14px}
+.chips{margin-top:14px;padding-bottom:2px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+main{padding:20px 16px calc(40px + env(safe-area-inset-bottom))}
+#grid{gap:14px}
+.card{min-height:100%}
+.cb{padding:12px 12px 14px;display:flex;flex-direction:column;gap:3px;flex:1}
+.cb p{margin:0;line-height:1.35}
+.cb .st{margin-top:4px}
+.st small:first-child{margin-left:0}
+.cb .avs{margin-top:6px}
+.cb .by:last-child{margin-top:auto;padding-top:6px}
+.sh{padding:20px 18px calc(28px + env(safe-area-inset-bottom))}
+.sh h2{margin:2px 0 14px;line-height:1.1}
+.sh{position:relative}
+.x{float:none;position:absolute;top:12px;right:12px;z-index:4;margin:0;background:var(--line);box-shadow:0 2px 8px #0002}
+.sh>h2:first-of-type,.sh>.flash:first-of-type{margin-right:52px}
+.gal .ph:first-child{border-top-right-radius:14px}
+.gal .ph{max-height:46vh}
+.sh h3{font-family:"Playfair Display",Georgia,serif}
+.meta{margin:4px 0 0;line-height:1.4}
+.sh h2+.meta{margin-top:-6px}
+.sh .st{margin-top:12px}
+label{margin:14px 0 6px}
+.row{gap:12px}
+.pick{margin-bottom:10px}
+.acts{gap:10px;margin-top:16px}
+.savebar{position:sticky;bottom:calc(-28px - env(safe-area-inset-bottom));margin:20px -18px 0;padding:14px 18px calc(14px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);z-index:2}
+.savebar .btn,.savebar .btn2{flex:1}
+details{margin-top:18px}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.kpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.kpi{padding:12px;font-size:14px;line-height:1.25}
+.kpi b{font-size:34px;margin-bottom:4px}
+.box{padding:16px;margin-bottom:16px}
+.stats2{gap:16px}
+.rev{padding:14px 16px}
+.rev .acts{margin-top:10px}
+.banner{margin-bottom:14px}
+.flash{margin-bottom:12px}
+
+.cam{position:fixed;inset:0;z-index:50;background:#0b1220;color:#f3ecdd;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+.camhead{display:flex;align-items:center;justify-content:space-between;padding:calc(12px + env(safe-area-inset-top)) 16px 10px;font-size:17px}
+.camx{width:44px;height:44px;border-radius:22px;border:0;background:#ffffff22;color:#fff;font-size:24px}
+.camview{position:relative;flex:1;min-height:0;overflow:hidden;background:#000}
+.camview video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.frame{position:absolute;left:50%;top:50%;width:min(70vw,calc((100% - 40px) * .75));aspect-ratio:3/4;transform:translate(-50%,-50%);border:2px solid #e3b341;border-radius:14px;box-shadow:0 0 0 9999px #000a}
+.camview .frame{width:min(72vw,54vh)}
+.frame svg{position:absolute;inset:6%;width:88%;height:88%}
+.camview.rv{display:grid;place-items:center;background:#0b1220}
+.camview.rv canvas{height:100%;max-height:62vh;width:auto;max-width:86vw;aspect-ratio:3/4;border-radius:14px;touch-action:none;box-shadow:0 0 0 2px #e3b341}
+.camtip{margin:10px 18px 6px;text-align:center;font-size:15px;color:#d9d2c3}
+.zoom{width:calc(100% - 48px);margin:4px 24px 0;accent-color:#e3b341;height:32px}
+.cambar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px 16px}
+.cambar .btn2{background:#ffffff1a;color:#fff;border-color:#ffffff33;min-width:96px}
+.cambar .btn{flex:1}
+.shoot{width:76px;height:76px;border-radius:50%;border:5px solid #fff;background:#e3b341;box-shadow:0 0 0 3px #e3b34155}
+.shoot:disabled{opacity:.3}
+.card{cursor:pointer}
+.ph.sw{display:block}
+.swp{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;width:100%;height:100%;scrollbar-width:none;overscroll-behavior-x:contain}.swp::-webkit-scrollbar{display:none}
+.sl{flex:0 0 100%;scroll-snap-align:start;height:100%;display:grid;place-items:center}
+.sl img{width:100%;height:100%;object-fit:contain}
+.dots{position:absolute;bottom:8px;left:0;right:0;display:flex;justify-content:center;gap:6px;pointer-events:none}
+.dots i{width:8px;height:8px;border-radius:50%;background:#0006;box-shadow:0 0 0 1.5px #fff}
+.dots i.on{background:#fff;box-shadow:0 0 0 1.5px #0005}
+
+.scan .sg{position:absolute;left:12%;right:12%;top:30%;height:40%;border-radius:10px;box-shadow:0 0 0 999px #000a}
+.sg b{position:absolute;width:26px;height:26px;border:4px solid var(--gold)}
+.sg .c1{left:-2px;top:-2px;border-right:0;border-bottom:0;border-radius:10px 0 0 0}.sg .c2{right:-2px;top:-2px;border-left:0;border-bottom:0;border-radius:0 10px 0 0}
+.sg .c3{left:-2px;bottom:-2px;border-right:0;border-top:0;border-radius:0 0 0 10px}.sg .c4{right:-2px;bottom:-2px;border-left:0;border-top:0;border-radius:0 0 10px 0}
+.sg em{position:absolute;left:6%;right:6%;top:50%;height:2px;background:#ff4d3a;box-shadow:0 0 8px #ff4d3a;animation:laser 1.8s ease-in-out infinite}
+@keyframes laser{0%,100%{transform:translateY(-34px)}50%{transform:translateY(34px)}}
+.sgt{position:absolute;left:0;right:0;bottom:8px;margin:0;text-align:center;color:#fff;font-size:14px;text-shadow:0 1px 3px #000}
+.bcguide{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-top:6px}
+.bcill{width:104px;flex:none}
+.bcguide ul{margin:0;padding-left:18px;font-size:14px;line-height:1.4}
+.bcguide li+li{margin-top:4px}
+</style>
+</head>
+<body>
+<header><div class="hw">
+<div class="top"><div class="brand"><img src="data:image/jpeg;base64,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" alt=""><h1>Birrario</h1></div><span id="count"></span></div>
+<button id="who"></button>
+<div class="tabs" role="tablist">
+<button data-v="coll" aria-selected="true">Collezione</button>
+<button data-v="stats" aria-selected="false">Statistiche</button>
+</div>
+<div id="tools">
+<input id="q" type="hidden" value="">
+<button id="scanbtn" class="bigscan" aria-label="Ricerca la birra"><svg width="56" height="40" viewBox="0 0 56 40" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M3 10V5a2 2 0 0 1 2-2h6M45 3h6a2 2 0 0 1 2 2v5M53 30v5a2 2 0 0 1-2 2h-6M11 37H5a2 2 0 0 1-2-2v-5" stroke-width="3"/><path d="M12 10v20M16 10v20M21 10v20M24 10v20M29 10v20M34 10v20M37 10v20M42 10v20M44 10v20" stroke-width="2.2"/></svg><span>Ricerca la birra</span></button>
+<div class="chips" id="sort">
+<button data-f="1" id="fbtn" aria-pressed="false">Filtri</button>
+<button data-s="new" aria-pressed="true">Recenti</button>
+<button data-s="top" aria-pressed="false">Più votate</button>
+<button data-s="az" aria-pressed="false">A–Z</button>
+<button data-s="todo" aria-pressed="false">Da assaggiare io</button>
+<button data-s="exp" aria-pressed="false">In scadenza</button>
+</div>
+</div>
+</div></header>
+<main>
+<section id="v_coll">
+<div id="offline"></div>
+<div id="news"></div>
+<div class="msg" id="msg">Carico la collezione…</div>
+<div id="addq"></div>
+<div id="grid"></div>
+<div id="addq2"></div>
+<button class="btn2" id="more" style="display:none;width:100%;margin-top:16px"></button>
+</section>
+<section id="v_stats" hidden></section>
+</main>
+<div class="ov" id="ov"><div class="sh" id="sh" role="dialog" aria-modal="true"></div></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+const API_URL=String((window.CONFIG&&CONFIG.API)||'').trim();
+const inGoogle=!!(window.google&&google.script&&google.script.run);
+const getPin=()=>{try{return localStorage.getItem('birre33_pin')||''}catch(e){return ''}};
+const run=(fn,...a)=>inGoogle
+  ?new Promise((ok,ko)=>google.script.run.withSuccessHandler(ok).withFailureHandler(ko)[fn](...a))
+  :fetch(API_URL,{method:'POST',body:JSON.stringify({pin:getPin(),fn,args:a})})
+    .then(r=>{if(!r.ok)throw new Error('network '+r.status);return r.json()})
+    .then(j=>{if(j.error==='pin'){askPin('Codice sbagliato: chiedilo a chi ha creato l\'app.');throw new Error('pin')}if(j.error)throw new Error(j.error);return j.result});
+/* ---- senza internet: copia locale e salvataggi in attesa ---- */
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+/* memoria grande del telefono (IndexedDB) per i salvataggi in attesa e la copia della collezione */
+const IDB={p:null,open(){return this.p||(this.p=new Promise((ok,ko)=>{try{const r=indexedDB.open('birrario',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}catch(e){ko(e)}}))},
+  async get(k){try{const db=await this.open();return await new Promise((ok,ko)=>{const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ko(q.error)})}catch(e){return undefined}},
+  async set(k,v){const db=await this.open();return new Promise((ok,ko)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(true);t.onerror=()=>ko(t.error);t.onabort=()=>ko(t.error)})}};
+let Q=[],IDMAP=LS.get('birre33_idmap',{}),flushing=false,qLoaded=false;
+async function loadQ(){if(qLoaded)return;qLoaded=true;const v=await IDB.get('queue');if(Array.isArray(v))Q=v;else{Q=LS.get('birre33_queue',[]);if(Q.length){try{await IDB.set('queue',Q);LS.set('birre33_queue',[])}catch(e){}}}}
+async function saveQ(){try{await IDB.set('queue',Q);return true}catch(e){return LS.set('birre33_queue',Q)}}
+async function getCache(){const v=await IDB.get('cache');return v||LS.get('birre33_cache',null)}
+function saveCache(d){IDB.set('cache',d).catch(()=>saveCache(d))}
+const isNet=e=>!navigator.onLine||/network|internet|connessione|failed to fetch|timeout|NetworkError/i.test(String(e&&(e.message||e)));
+const tmpId=()=>'tmp'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+/* prova a salvare; se manca internet mette in coda e torna il risultato "provvisorio" */
+async function act(fn,args,opt){
+  try{if(!navigator.onLine)throw new Error('network');return await run(fn,...args)}
+  catch(e){
+    if(!isNet(e))throw e;
+    Q.push({fn,args,opt:opt||null});
+    if(!(await saveQ())){Q.pop();throw new Error('Memoria del telefono piena: collegati a internet per inviare quello che è in attesa.')}
+    showOffline();return opt;
+  }
+}
+const mapId=v=>(v&&IDMAP[v])||v;
+async function flush(){
+  if(flushing||!Q.length||!navigator.onLine)return;flushing=true;
+  try{
+    while(Q.length){
+      const it=Q[0],a=JSON.parse(JSON.stringify(it.args));
+      if(it.fn==='saveBeer'){const tmp=a[0]._tmp;delete a[0]._tmp;a[0].id=mapId(a[0].id);if(String(a[0].id).startsWith('tmp'))a[0].id='';const row=await run('saveBeer',a[0]);if(tmp)IDMAP[tmp]=row.id}
+      else if(it.fn==='saveTaste'){const tmp=a[0]._tmp;delete a[0]._tmp;a[0].birraId=mapId(a[0].birraId);a[0].id=mapId(a[0].id);if(String(a[0].id).startsWith('tmp'))a[0].id='';const row=await run('saveTaste',a[0]);if(tmp)IDMAP[tmp]=row.id}
+      else await run(it.fn,...a.map(mapId));
+      Q.shift();await saveQ();LS.set('birre33_idmap',IDMAP);
+    }
+    const d=await run('getData');d.cercare=d.cercare||[];D=d;saveCache(d);if(!Q.length){IDMAP={};LS.set('birre33_idmap',{})}render();
+  }catch(e){}finally{flushing=false;showOffline()}
+}
+function applyQueue(){ /* rimette nella vista quello che è ancora in attesa */
+  for(const it of Q){const o=it.opt;if(!o)continue;
+    if(it.fn==='saveBeer'){D.birre=D.birre.filter(x=>!sameId(x.id,o.id));D.birre.push(o)}
+    if(it.fn==='saveTaste'){D.assaggi=D.assaggi.filter(x=>!sameId(x.id,o.id));D.assaggi.push(o)}
+    if(it.fn==='deleteBeer')D.birre=D.birre.filter(x=>!sameId(x.id,it.args[0]));
+    if(it.fn==='deleteTaste')D.assaggi=D.assaggi.filter(x=>!sameId(x.id,it.args[0]));
+    if(it.fn==='setPersonPhoto'){D.personeFoto=D.personeFoto||{};if(it.args[1])D.personeFoto[it.args[0]]='data:image/jpeg;base64,'+it.args[1];else delete D.personeFoto[it.args[0]]}
+    if(it.fn==='setField'){const b=D.birre.find(x=>sameId(x.id,it.args[0]));if(b){b[it.args[1]]=it.args[2];if(it.args[3]){b.modificataDa=it.args[3];b.modificataIl=Date.now()}}}
+  }
+}
+function showOffline(){
+  const el=document.getElementById('offline');if(!el)return;
+  const n=Q.length,off=!navigator.onLine;
+  el.innerHTML=off||n?`<div class="banner off"><span>${off?'<b>Sei senza internet.</b> Vedi la copia salvata sul telefono.':''} ${n?esc(n+(n===1?' salvataggio in attesa':' salvataggi in attesa'))+(off?': partiranno appena torna la connessione.':'…'):''}</span>${n&&!off?'<button class="btn2 sm" id="flushNow">Invia ora</button>':''}</div>`:'';
+  const b=document.getElementById('flushNow');if(b)b.onclick=flush;
+}
+window.addEventListener('online',()=>{showOffline();flush()});
+window.addEventListener('offline',showOffline);
+const STILI=['Lager','Pils','Helles','Weizen','Blanche','IPA','Double IPA','APA','Pale Ale','Amber','Red Ale','Bock','Stout','Porter','Saison','Tripel','Dubbel','Quadrupel','Trappista','Sour','Lambic','Gose','Barley Wine','Senza glutine','Analcolica'];
+let D={persone:[],birre:[],assaggi:[],cercare:[],ia:false},me='',sort='new',cur=null,shown=60,view='coll',F={};
+{const u=LS.get('birrario_ui',null);if(u){F=u.F||{};sort=u.sort||'new'}}
+const saveUI=()=>LS.set('birrario_ui',{F,sort});
+try{me=localStorage.getItem('birre33_me')||''}catch(e){}
+const sameId=(a,b)=>String(a)===String(b);
+const day=t=>t?new Date(t).toLocaleDateString('it-IT'):'';
+const stars=v=>{const r=Math.round(v);return '★'.repeat(r)+'☆'.repeat(5-r)};
+const revsOf=id=>D.assaggi.filter(t=>sameId(t.birraId,id)).sort((a,b)=>(b.data||0)-(a.data||0));
+/* media: conta l'ultimo voto di ogni persona, così chi recensisce più volte non pesa di più */
+const lastVotes=id=>{const m={};for(const t of revsOf(id))if(t.voto&&!(t.persona in m))m[t.persona]=Number(t.voto);return m};
+const avg=id=>{const v=Object.values(lastVotes(id));return v.length?{v:v.reduce((a,x)=>a+x,0)/v.length,n:v.length}:{v:0,n:0}};
+const tasters=id=>[...new Set(revsOf(id).map(t=>t.persona))];
+const src=(f,w)=>/^data:image\//.test(f)?f:'https://drive.google.com/thumbnail?id='+encodeURIComponent(f)+'&sz=w'+(w||600);
+const pic=(f,alt,w)=>f?`<img src="${src(f,w)}" alt="${esc(alt)}" loading="lazy" referrerpolicy="no-referrer">`:`<span>${esc(alt||'Senza foto')}</span>`;
+const isDrunk=b=>norm(b.stato)==='bevuta';
+const uniq=arr=>[...new Set(arr.map(x=>String(x||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'it'));
+const posOpts=()=>uniq([...D.persone.map(p=>'Casa di '+p),...D.birre.map(b=>b.posizione)]);
+/* ricerca che perdona gli errori di battitura */
+function lev(a,b){if(a===b)return 0;const m=a.length,n=b.length;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+function fuzzy(text,q){
+  if(!q)return true;const t=norm(text);if(t.includes(q))return true;
+  const words=t.split(/[^a-z0-9]+/).filter(Boolean);
+  return q.split(/[^a-z0-9]+/).filter(Boolean).every(w=>t.includes(w)||(w.length>=4&&words.some(x=>Math.abs(x.length-w.length)<=2&&lev(x,w)<=(w.length>6?2:1))));
+}
+const similar=(a,b)=>{a=norm(a);b=norm(b);if(a.length<3||b.length<3)return false;return a.includes(b)||b.includes(a)||(Math.min(a.length,b.length)>5&&lev(a,b)<=2)};
+const daysTo=d=>{if(!d)return null;const t=new Date(d);if(isNaN(t))return null;const now=new Date();now.setHours(0,0,0,0);return Math.round((t-now)/864e5)};
+const expTag=b=>{if(isDrunk(b))return '';const n=daysTo(b.scadenza);if(n==null)return '';return n<0?'<b class="tag warn">Scaduta</b>':n<=60?'<b class="tag warn">Scade presto</b>':''};
+const PCOL=['#e4572e','#2a9d8f','#7b5cd6','#e09f1f','#3a86ff','#d6336c'];
+const pcol=p=>{const i=D.persone.indexOf(p);return PCOL[(i<0?String(p).length:i)%PCOL.length]};
+const av=(p,cls)=>{const f=(D.personeFoto||{})[p];return `<span class="av${cls?' '+cls:''}" style="background:${pcol(p)}" title="${esc(p)}">${esc(String(p||'?').trim().charAt(0).toUpperCase())}${f?`<img src="${src(f,160)}" alt="" onerror="this.remove()" referrerpolicy="no-referrer">`:''}</span>`};
+const ymd=d=>d?new Date(d).toLocaleDateString('sv-SE'):'';
+
+/* ---------- collezione ---------- */
+function filtered(){
+  const q=norm($('#q').value);
+  let list=D.birre.filter(b=>fuzzy([b.nome,b.birrificio,b.stile,b.paese,b.barcode,b.posizione].join(' '),q));
+  for(const k in F){if(!F[k])continue;list=list.filter(b=>k==='stato'?(F[k]==='bevuta'?isDrunk(b):!isDrunk(b)):norm(b[k])===norm(F[k]))}
+  if(sort==='todo')list=list.filter(b=>!tasters(b.id).includes(me));
+  if(sort==='exp')list=list.filter(b=>!isDrunk(b)&&daysTo(b.scadenza)!=null).sort((a,b)=>daysTo(a.scadenza)-daysTo(b.scadenza));
+  if(sort==='new')list.sort((a,b)=>(b.data||0)-(a.data||0));
+  if(sort==='az')list.sort((a,b)=>norm(a.nome).localeCompare(norm(b.nome)));
+  if(sort==='top')list.sort((a,b)=>avg(b.id).v-avg(a.id).v);
+  return list;
+}
+function render(){
+  $('#count').textContent=D.birre.length+(D.birre.length===1?' birra':' birre');
+  $('#who').innerHTML=me?av(me)+' Sei <b>'+esc(me)+'</b> · <u>profilo</u>':'Scegli chi sei';
+  const nf=Object.values(F).filter(Boolean).length;
+  $('#fbtn').textContent=nf?'Filtri ('+nf+')':'Filtri';$('#fbtn').setAttribute('aria-pressed',nf>0);
+  if(view==='stats')return renderStats();
+  const qv=$('#q').value.trim();
+  let list=filtered();const total=list.length;list=list.slice(0,shown);
+  const m=$('#msg');
+  if(!D.birre.length){m.textContent='La collezione è vuota: aggiungi la prima birra con il tasto in basso.';m.style.display=''}
+  else if(!total){m.textContent=$('#q').value?(qv.length>=3?'':'Scrivi almeno 3 lettere.'):sort==='exp'?'Nessuna bottiglia piena con la data "da bere entro".':'Nessuna birra con questi filtri.';m.style.display=''}
+  else m.style.display='none';
+  $('#addq').innerHTML=qv.length>=3&&!total?`<div class="banner"><span><b>Non ce l'avete.</b> Se ha il codice a barre, usa il tasto <b>Codice</b>: così la prossima volta la riconoscete subito.</span></div><button class="btn wide" id="addNamed">Aggiungi "${esc(qv)}"</button>`:'';
+  $('#addq2').innerHTML=qv.length>=3&&total?`<button class="btn2" id="addNamed2" style="width:100%;margin-top:14px">Non è nessuna di queste? Aggiungi "${esc(qv)}"</button>`:'';
+  const an=$('#addNamed')||$('#addNamed2');if(an)an.onclick=addNamed;
+  if(!m.textContent)m.style.display='none';
+  $('#more').style.display=total>shown?'':'none';$('#more').textContent='Mostra altre ('+(total-shown)+')';
+  $('#grid').innerHTML=list.map(b=>{const a=avg(b.id),who=tasters(b.id);return `<div class="card" role="button" tabindex="0" data-id="${esc(b.id)}"><div class="ph${b.foto2?' sw':''}">${b.foto2?`<div class="swp"><div class="sl">${pic(b.foto,b.nome)}</div><div class="sl">${pic(b.foto2,'Retro')}</div></div><div class="dots"><i class="on"></i><i></i></div>`:pic(b.foto,b.nome)}${isDrunk(b)?'<b class="tag">Bevuta</b>':''}${expTag(b)}</div><div class="cb"><h3>${esc(b.nome)}</h3><p>${esc(b.birrificio)}${b.stile?' · '+esc(b.stile):''}</p><div class="st">${a.n?stars(a.v)+`<small>${a.v.toFixed(1)} (${a.n})</small>`:'<small>nessun voto</small>'}</div>${who.length?`<div class="avs" title="Assaggiata da ${esc(who.join(', '))}">${who.map(p=>av(p)).join('')}</div>`:''}<p class="by">Aggiunta da <b style="color:${pcol(b.aggiuntaDa)}">${esc(b.aggiuntaDa||'?')}</b></p></div></div>`}).join('');
+}
+
+function askPin(msg){
+  cur={view:'pin'};
+  open(`<h2>Codice della collezione</h2><p class="note">Scrivilo solo la prima volta: te lo dà chi ha creato l'app.</p>${msg?`<div class="err">${esc(msg)}</div>`:''}
+  <input class="in" id="pin" inputmode="numeric" autocomplete="off" style="font-size:24px;letter-spacing:4px;text-align:center;margin-top:10px">
+  <div class="acts"><button class="btn" id="pinOk" style="width:100%">Entra</button></div>`,false);
+  $('#pinOk').onclick=()=>{const v=$('#pin').value.replace(/\D/g,'');if(!v)return;try{localStorage.setItem('birre33_pin',v)}catch(e){}close();load()};
+}
+async function load(){
+  if(!inGoogle&&!API_URL){$('#msg').textContent='Manca l\'indirizzo del server nel file config.js.';return}
+  await loadQ();
+  if(!inGoogle&&!getPin()){const c0=await getCache();if(c0){D=c0;render()}return askPin()}
+  const c=await getCache();
+  if(c){D=c;D.cercare=D.cercare||[];applyQueue();render()}
+  showOffline();
+  try{const d=await run('getData');d.cercare=d.cercare||[];D=d;saveCache(d);applyQueue();render();if(!me||!D.persone.includes(me))pickPerson();else showNews();flush()}
+  catch(e){if(e&&e.message==='pin')return;if(!c)$('#msg').textContent='Non riesco a caricare la collezione. Riprova quando hai internet.';else if(!me)pickPerson();showOffline()}
+}
+/* novità dall'ultima volta */
+function showNews(){
+  const key='birre33_seen_'+me,seen=LS.get(key,0);
+  if(!seen){LS.set(key,Date.now());return}
+  const nb=D.birre.filter(b=>(b.data||0)>seen&&b.aggiuntaDa!==me),nr=D.assaggi.filter(t=>(t.data||0)>seen&&t.persona!==me);
+  const el=$('#news');
+  if(!nb.length&&!nr.length){el.innerHTML='';return}
+  const parts=[nb.length?nb.length+(nb.length===1?' birra nuova':' birre nuove'):'',nr.length?nr.length+(nr.length===1?' recensione':' recensioni'):''].filter(Boolean).join(' e ');
+  el.innerHTML=`<div class="banner"><span><b>Novità dall'ultima volta:</b> ${esc(parts)}</span><button class="btn sm" id="newsGo">Vedi</button></div>`;
+  $('#newsGo').onclick=()=>{
+    LS.set(key,Date.now());el.innerHTML='';cur={view:'news'};
+    const bn=id=>(D.birre.find(b=>sameId(b.id,id))||{}).nome||'?';
+    open(`<h2>Novità</h2>${nb.length?'<h3 style="font-size:22px;margin:8px 0">Birre nuove</h3>'+nb.sort((a,b)=>b.data-a.data).map(b=>`<button class="card" data-id="${esc(b.id)}" style="flex-direction:row;width:100%;margin-bottom:10px"><div class="ph" style="width:80px;flex:none">${pic(b.foto,b.nome)}</div><div class="cb"><h3>${esc(b.nome)}</h3><p>${esc(b.birrificio)}</p><p class="by">Aggiunta da ${esc(b.aggiuntaDa)} il ${day(b.data)}</p></div></button>`).join(''):''}
+    ${nr.length?'<h3 style="font-size:22px;margin:14px 0 4px">Recensioni nuove</h3>'+nr.sort((a,b)=>b.data-a.data).map(t=>`<div class="rev" style="--pc:${pcol(t.persona)}"><div class="rh">${av(t.persona)}<span class="pname" style="color:${pcol(t.persona)}">${esc(t.persona)}</span></div> su <a href="#" data-id="${esc(t.birraId)}">${esc(bn(t.birraId))}</a> <span class="st">${t.voto?stars(t.voto):''}</span>${t.note?`<p>${esc(t.note)}</p>`:''}</div>`).join(''):''}`);
+    sh.querySelectorAll('[data-id]').forEach(x=>x.onclick=e=>{e.preventDefault();showBeer(x.dataset.id)});
+  };
+}
+
+
+const ov=$('#ov'),sh=$('#sh');
+function open(html,closable=true){scanStop();sh.innerHTML=(closable?'<button class="x" aria-label="Chiudi" data-close>×</button>':'')+html;ov.classList.add('on');sh.scrollTop=0}
+function close(){scanStop();ov.classList.remove('on');cur=null}
+ov.addEventListener('click',e=>{if(e.target.closest('[data-close]')||(e.target===ov&&me))close()});
+const flashBox=t=>t?`<div class="flash">${esc(t)}</div>`:'';
+
+function pickPerson(){
+  cur={view:'who'};
+  open(`<h2>Chi sei?</h2><p class="note">Lo chiedo solo la prima volta: recensioni e birre aggiunte andranno sotto il tuo nome.</p><div class="people">${D.persone.map(p=>`<button class="btn" data-p="${esc(p)}" style="--pc:${pcol(p)}">${av(p,'lg')}${esc(p)}</button>`).join('')}</div>`,!!me);
+  sh.querySelector('.people').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;me=b.dataset.p;try{localStorage.setItem('birre33_me',me)}catch(x){}close();render()};
+}
+
+function showProfile(msg){
+  if(!me)return pickPerson();
+  cur={view:'profile'};
+  const has=!!(D.personeFoto||{})[me];
+  open(`<div class="prof">${av(me,'xl')}<h2 style="margin:6px 0 0;color:${pcol(me)}">${esc(me)}</h2>
+  <p class="note" style="margin:0">La tua foto compare nel pallino accanto al tuo nome, per tutti.</p>
+  ${msg?`<div class="flash" style="width:100%">${esc(msg)}</div>`:''}
+  <label class="btn" for="pfile" style="width:100%;margin:6px 0 0">${has?'Cambia la foto':'Aggiungi la tua foto'}</label>
+  <input type="file" id="pfile" accept="image/*" hidden>
+  ${has?'<button class="btn2" id="prm" style="width:100%">Togli la foto</button>':''}
+  <button class="btn2" id="pswap" style="width:100%">Non sei ${esc(me)}? Cambia persona</button>
+  <div class="err" id="perr"></div></div>`);
+  const setPh=async data=>{
+    $('#perr').textContent='';
+    try{
+      const id=await act('setPersonPhoto',[me,data],data?'data:image/jpeg;base64,'+data:'');
+      D.personeFoto=D.personeFoto||{};if(id)D.personeFoto[me]=id;else delete D.personeFoto[me];
+      if(!navigator.onLine&&data)D.personeFoto[me]='data:image/jpeg;base64,'+data;
+      render();showProfile(data?'Foto salvata.':'Foto tolta.');
+    }catch(e){$('#perr').textContent='Non riesco a salvare la foto. Riprova.'}
+  };
+  $('#pfile').onchange=async e=>{
+    const file=e.target.files[0];if(!file)return;
+    const c=await toCanvas(file,700);if(!c)return;
+    const sz=Math.min(c.width,c.height),q=document.createElement('canvas');q.width=q.height=320;
+    q.getContext('2d').drawImage(c,(c.width-sz)/2,(c.height-sz)/2,sz,sz,0,0,320,320);
+    setPh(q.toDataURL('image/jpeg',.85).split(',')[1]);
+  };
+  const rm=$('#prm');if(rm)rm.onclick=()=>setPh('');
+  $('#pswap').onclick=pickPerson;
+}
+
+function showFilters(){
+  cur={view:'filters'};
+  const sel=(k,lab,vals)=>`<div><label for="flt_${k}">${lab}</label><select class="in" id="flt_${k}"><option value="">Tutti</option>${vals.map(v=>`<option${norm(F[k])===norm(v)?' selected':''}>${esc(v)}</option>`).join('')}</select></div>`;
+  open(`<h2>Filtri</h2>
+  <div class="fgrid">${sel('stato','Stato',['piena','bevuta'])}
+  ${sel('stile','Stile',uniq(D.birre.map(b=>b.stile)))}
+  ${sel('paese','Paese',uniq(D.birre.map(b=>b.paese)))}
+  ${sel('birrificio','Birrificio',uniq(D.birre.map(b=>b.birrificio)))}
+  ${sel('posizione','Dove si trova',uniq(D.birre.map(b=>b.posizione)))}
+  ${sel('aggiuntaDa','Aggiunta da',D.persone)}</div>
+  <div class="acts"><button class="btn" id="fok">Mostra</button><button class="btn2" id="freset">Azzera filtri</button></div>`);
+  $('#fok').onclick=()=>{for(const k of ['stato','stile','paese','birrificio','posizione','aggiuntaDa'])F[k]=$('#flt_'+k).value;shown=60;saveUI();close();render()};
+  $('#freset').onclick=()=>{F={};shown=60;saveUI();close();render()};
+}
+
+/* ---------- scheda birra ---------- */
+function showBeer(id,flash,editRev){
+  const b=D.birre.find(x=>sameId(x.id,id));if(!b)return close();
+  cur={view:'beer',id};
+  const a=avg(id),revs=revsOf(id);
+  const er=editRev?revs.find(r=>sameId(r.id,editRev)):null;
+  const acq=[b.acquistoData?'il '+day(b.acquistoData):'',b.acquistoLuogo?'a '+b.acquistoLuogo:'',b.prezzo?'per '+String(b.prezzo).replace('.',',')+' €':''].filter(Boolean).join(' ');
+  open(`${flashBox(flash)}<div class="gal">${`<div class="ph">${pic(b.foto,b.nome,1200)}</div>`}${b.foto2?`<div class="ph">${pic(b.foto2,'Retro',1200)}</div>`:''}</div>
+  ${b.foto2?'<p class="note">Scorri per vedere il retro.</p>':''}
+  <h2 style="margin-top:12px">${esc(b.nome)}</h2>
+  <p class="meta">${[b.birrificio,b.stile,b.abv?b.abv+'% vol':'',b.paese].filter(Boolean).map(esc).join(' · ')}</p>
+  <p class="meta">${isDrunk(b)?'Bevuta':'Piena'}${b.posizione?' · '+esc(b.posizione):''}</p>
+  ${b.scadenza&&!isDrunk(b)?`<p class="meta"${daysTo(b.scadenza)<=60?' style="color:var(--acc);font-weight:600"':''}>Da bere entro il ${day(b.scadenza)}${daysTo(b.scadenza)<0?' (scaduta)':''}</p>`:''}
+  ${acq?`<p class="meta">Comprata ${esc(acq)}</p>`:''}
+  <p class="meta">Aggiunta da <b style="color:${pcol(b.aggiuntaDa)}">${esc(b.aggiuntaDa||'?')}</b>${b.data?' il '+day(b.data):''}</p>
+  ${b.modificataDa?`<p class="meta">Modificata da <b style="color:${pcol(b.modificataDa)}">${esc(b.modificataDa)}</b>${b.modificataIl?' il '+day(b.modificataIl):''}</p>`:''}
+  <div class="acts"><button class="btn2 sm" id="drunk">${isDrunk(b)?'Segna come piena':'Segna come bevuta'}</button></div>
+  <div class="st" style="font-size:20px;margin-top:12px">${a.n?stars(a.v)+`<small>media ${a.v.toFixed(1)} · ${a.n} ${a.n===1?'persona':'persone'}</small>`:'<small>Ancora nessun voto</small>'}</div>
+  <h3 style="font-size:22px;margin-top:18px">${er?'Modifica la tua recensione':'Nuova recensione'}</h3>
+  <div class="stars" id="myst">${[1,2,3,4,5].map(n=>`<button data-v="${n}" aria-label="${n} stelle" class="${er&&er.voto>=n?'on':''}">★</button>`).join('')}</div>
+  <label for="nota">Note (profumo, gusto, con cosa berla…)</label>
+  <textarea class="in" id="nota">${esc(er?er.note:'')}</textarea>
+  <div class="acts"><button class="btn" id="saveT">${er?'Salva modifica':'Pubblica recensione'}</button>${er?'<button class="btn2" id="cancT">Annulla</button>':''}</div>
+  <div class="err" id="terr"></div>
+  ${revs.length?`<h3 style="font-size:22px;margin-top:18px">Recensioni (${revs.length})</h3>`+revs.map(t=>`<div class="rev" style="--pc:${pcol(t.persona)}"><div class="rh">${av(t.persona,'lg')}<span class="pname" style="color:${pcol(t.persona)}">${esc(t.persona)}</span><span class="st">${t.voto?stars(t.voto):''}</span><span class="note" style="margin:0">${day(t.data)}</span></div>${t.note?`<p>${esc(t.note)}</p>`:''}${t.persona===me?`<div class="acts"><button class="btn2 sm" data-er="${esc(t.id)}">Modifica</button><button class="btn2 sm danger" data-dr="${esc(t.id)}">Elimina</button></div>`:''}</div>`).join(''):''}
+  <div class="acts" style="margin-top:22px"><button class="btn2" id="edB">Modifica birra</button><button class="btn2 danger" id="delB">Elimina</button></div>`);
+  let v=er?Number(er.voto)||0:0;
+  $('#myst').onclick=e=>{const k=e.target.closest('button');if(!k)return;v=+k.dataset.v;[...$('#myst').children].forEach((c,i)=>c.classList.toggle('on',i<v))};
+  $('#drunk').onclick=async()=>{const val=isDrunk(b)?'piena':'bevuta';try{await act('setField',[b.id,'stato',val,me]);b.stato=val;b.modificataDa=me;b.modificataIl=Date.now();render();showBeer(b.id)}catch(e){$('#terr').textContent='Non riesco a salvare.'}};
+  $('#saveT').onclick=async()=>{
+    if(!v){$('#terr').textContent='Scegli almeno una stella.';return}
+    const t={id:er?er.id:'',birraId:b.id,persona:me,voto:v,note:$('#nota').value.trim()};
+    $('#saveT').disabled=true;$('#saveT').textContent='Salvo…';
+    try{const tid=t.id||tmpId();const row=await act('saveTaste',[Object.assign({},t,t.id?{}:{_tmp:tid})],Object.assign({},t,{id:tid,data:Date.now()}));D.assaggi=D.assaggi.filter(x=>!sameId(x.id,row.id));D.assaggi.push(row);render();showBeer(b.id,'Recensione salvata.')}
+    catch(e){$('#saveT').disabled=false;$('#saveT').textContent='Riprova';$('#terr').textContent='Non riesco a salvare.'}
+  };
+  if(er)$('#cancT').onclick=()=>showBeer(b.id);
+  sh.querySelectorAll('[data-er]').forEach(x=>x.onclick=()=>showBeer(b.id,null,x.dataset.er));
+  sh.querySelectorAll('[data-dr]').forEach(x=>{let armed=false;x.onclick=async()=>{
+    if(!armed){armed=true;x.textContent='Sicuro?';setTimeout(()=>{armed=false;if(x.isConnected)x.textContent='Elimina'},4000);return}
+    try{await act('deleteTaste',[x.dataset.dr,me]);D.assaggi=D.assaggi.filter(r=>!sameId(r.id,x.dataset.dr));render();showBeer(b.id,'Recensione eliminata.')}catch(e){}
+  }});
+  $('#edB').onclick=()=>showForm(b);
+  let armed=false;$('#delB').onclick=async()=>{
+    const d=$('#delB');
+    if(!armed){armed=true;d.textContent='Tocca ancora: va nel cestino';setTimeout(()=>{armed=false;if(d.isConnected)d.textContent='Elimina'},4000);return}
+    try{await act('deleteBeer',[b.id,me]);D.birre=D.birre.filter(x=>x.id!==b.id);D.assaggi=D.assaggi.filter(x=>!sameId(x.birraId,b.id));render();close()}catch(e){$('#terr').textContent='Non riesco a eliminarla.'}
+  };
+}
+
+/* ---------- foto e codice a barre ---------- */
+function toCanvas(file,max){
+  return new Promise(ok=>{
+    const url=typeof file==='string'?file:URL.createObjectURL(file),i=new Image();
+    const done=c=>{if(typeof file!=='string')URL.revokeObjectURL(url);ok(c)};
+    i.onload=()=>{const k=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);done(c)};
+    i.onerror=()=>done(null);i.src=url;
+  });
+}
+async function shrink(file){const c=await toCanvas(file,1100);return c?c.toDataURL('image/jpeg',.8):null}
+async function decodeBarcode(file){
+  if('BarcodeDetector' in window){
+    try{const bd=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128']});const r=await bd.detect(await createImageBitmap(file));if(r&&r[0])return r[0].rawValue}catch(e){}
+  }
+  if(window.ZXing){
+    for(const size of [1600,1000,2400]){
+      const c=await toCanvas(file,size);if(!c)break;
+      try{const h=new Map();h.set(ZXing.DecodeHintType.TRY_HARDER,true);const res=await new ZXing.BrowserMultiFormatReader(h).decodeFromImageUrl(c.toDataURL('image/jpeg',.92));if(res)return res.getText()}catch(e){}
+    }
+  }
+  return null;
+}
+
+/* ---------- aggiunta: prima il codice a barre ---------- */
+/* lettore del codice a barre dal vivo */
+let stopScan=null;
+function scanStop(){if(stopScan){const f=stopScan;stopScan=null;try{f()}catch(e){}}}
+async function startScan(){
+  const box=$('#scanbox'),v=$('#vid');if(!box||!v)return;
+  scanStop();box.hidden=false;$('#live').hidden=true;$('#st').textContent='Inquadra il codice a barre dentro il riquadro…';
+  let fired=false,live=true,stream=null;
+  const done=code=>{if(fired)return;fired=true;scanStop();if(navigator.vibrate)navigator.vibrate(60);onCode(code)};
+  stopScan=()=>{live=false;if(stream)stream.getTracks().forEach(t=>t.stop());v.srcObject=null};
+  try{
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('no camera');
+    let bd=null;
+    if('BarcodeDetector' in window){try{const f=await BarcodeDetector.getSupportedFormats();if(f.includes('ean_13'))bd=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128']})}catch(e){}}
+    let mfr=null;
+    if(!bd){
+      if(!window.ZXing)throw new Error('no reader');
+      const h=new Map();h.set(ZXing.DecodeHintType.TRY_HARDER,true);
+      h.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.EAN_13,ZXing.BarcodeFormat.EAN_8,ZXing.BarcodeFormat.UPC_A,ZXing.BarcodeFormat.UPC_E,ZXing.BarcodeFormat.CODE_128]);
+      mfr=new ZXing.MultiFormatReader();mfr.setHints(h);
+    }
+    stream=await Promise.race([navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false}),new Promise((_,ko)=>setTimeout(()=>ko(new Error('timeout')),8000))]);
+    if(!live){stream.getTracks().forEach(t=>t.stop());return}
+    v.srcObject=stream;await v.play().catch(()=>{});
+    LS.set('birrario_cam',1);
+    const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+    const tick=async()=>{
+      if(!live)return;
+      try{
+        if(v.videoWidth){
+          if(bd){const r=await bd.detect(v);if(r&&r[0]&&live)return done(r[0].rawValue)}
+          else{
+            const k=Math.min(1,960/v.videoWidth);cv.width=Math.round(v.videoWidth*k);cv.height=Math.round(v.videoHeight*k);cx.drawImage(v,0,0,cv.width,cv.height);
+            try{const res=mfr.decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(cv))));if(res&&live)return done(res.getText())}catch(e){}
+          }
+        }
+      }catch(e){}
+      setTimeout(tick,bd?150:250);
+    };
+    tick();
+  }catch(e){
+    scanStop();box.hidden=true;$('#live').hidden=false;LS.set('birrario_cam',0);
+    $('#st').textContent='La fotocamera dal vivo non si apre qui. Usa la fotocamera del telefono qui sotto, oppure scrivi i numeri.';
+    const fb=$('#camfb');if(fb)fb.hidden=false;
+  }
+}
+function showAdd(flash,wish){
+  cur={view:'add',wish};
+  open(`<h2>Ricerca la birra</h2>${flashBox(flash)}
+  <button class="btn wide" id="live">Inquadra il codice a barre</button>
+  <div id="scanbox" hidden><div class="scan"><video id="vid" playsinline muted autoplay></video><div class="sg"><b class="c1"></b><b class="c2"></b><b class="c3"></b><b class="c4"></b><em></em></div><p class="sgt">Codice a barre <b>orizzontale</b> dentro il riquadro</p></div>
+  <button class="btn2" id="scanx" style="width:100%;margin-top:8px">Chiudi la fotocamera</button></div>
+  <div id="camfb" hidden><div class="bcguide"><svg viewBox="64 0 132 150" class="bcill" aria-hidden="true"><rect x="70" y="4" width="120" height="142" rx="16" fill="#1f2f47"/><rect x="78" y="18" width="104" height="112" rx="6" fill="#0b1220"/><rect x="86" y="50" width="88" height="48" rx="4" fill="#fff"/><g fill="#111"><rect x="92" y="56" width="3" height="30"/><rect x="97" y="56" width="2" height="30"/><rect x="102" y="56" width="2" height="30"/><rect x="107" y="56" width="3" height="30"/><rect x="112" y="56" width="2" height="30"/><rect x="117" y="56" width="2" height="30"/><rect x="122" y="56" width="3" height="30"/><rect x="127" y="56" width="2" height="30"/><rect x="132" y="56" width="2" height="30"/><rect x="137" y="56" width="3" height="30"/><rect x="142" y="56" width="2" height="30"/><rect x="147" y="56" width="2" height="30"/><rect x="152" y="56" width="3" height="30"/><rect x="157" y="56" width="2" height="30"/><rect x="162" y="56" width="2" height="30"/><rect x="167" y="56" width="3" height="30"/></g><text x="130" y="95" font-size="7" text-anchor="middle" fill="#111" font-family="monospace">8 001234 567897</text><path d="M84 44h8M84 44v8M176 44h-8M176 44v8M84 104h8M84 104v-8M176 104h-8M176 104v-8" stroke="#e3b341" stroke-width="3" fill="none"/><line x1="88" y1="74" x2="172" y2="74" stroke="#c2452d" stroke-width="2"/></svg><ul><li>Codice a barre <b>orizzontale</b>, al centro</li><li>Che riempia circa <b>metà della larghezza</b> della foto (10–15 cm di distanza)</li><li>Ben illuminato, senza riflessi e a fuoco</li></ul></div><label class="btn wide" for="barfb" style="margin:10px 0 0">Apri la fotocamera</label>
+  <input type="file" id="barfb" accept="image/*" capture="environment" hidden></div>
+  <label for="code">Oppure scrivi i numeri sotto il codice</label>
+  <div class="codebox"><input class="in" id="code" inputmode="numeric" autocomplete="off" placeholder="es. 8001234567890"><button class="btn2" id="go">Cerca</button></div>
+  <div id="st" class="note" aria-live="polite"></div>
+  <button class="btn2" id="nobar" style="margin-top:18px;width:100%">Non ha il codice a barre? Cerca per nome</button>
+  <div id="nameS" hidden>
+  <label for="sname">Nome o birrificio</label><input class="in" id="sname" autocomplete="off">
+  <div id="sres"></div>
+  <div id="step2" hidden><button class="btn wide" id="addnew" style="margin-top:10px"></button></div></div>`);
+  $('#barfb').onchange=async e=>{
+    const fl=e.target.files[0];if(!fl)return;
+    $('#st').innerHTML='<span class="spin"></span>Leggo il codice…';
+    const code=await decodeBarcode(fl);e.target.value='';
+    if(code)onCode(code);else $('#st').textContent='Non riesco a leggere il codice: rifai la foto più vicino, dritta e con più luce, oppure scrivi i numeri.';
+  };
+  const framed=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+  /* dentro un'altra app (es. la prova in Claude) la fotocamera dal vivo è bloccata: si usa subito quella del telefono */
+  $('#live').onclick=()=>{if(framed||!navigator.mediaDevices){$('#camfb').hidden=false;$('#live').hidden=true;$('#st').textContent='';return}startScan()};
+  $('#scanx').onclick=()=>{scanStop();$('#scanbox').hidden=true;$('#live').hidden=false;$('#st').textContent=''};
+  if(!framed&&LS.get('birrario_cam',0)&&navigator.mediaDevices)startScan();
+  $('#go').onclick=()=>{const c=$('#code').value.replace(/\D/g,'');if(c.length<8){$('#st').textContent='Il codice ha di solito 13 cifre.';return}onCode(c)};
+  const sn=$('#sname');
+  $('#nobar').onclick=()=>{scanStop();$('#scanbox').hidden=true;$('#live').hidden=false;$('#nobar').hidden=true;$('#nameS').hidden=false;sn.focus()};
+  sn.addEventListener('input',()=>{
+    const q=norm(sn.value);
+    if(q.length<3){$('#sres').innerHTML='';$('#step2').hidden=true;return}
+    const m=D.birre.filter(b=>fuzzy([b.nome,b.birrificio].join(' '),q)).slice(0,6);
+    $('#sres').innerHTML=m.length?`<p class="note" style="margin:8px 0 4px">Ce l'avete già? Tocca per aprirla:</p>`+m.map(b=>`<button class="card hit" data-id="${esc(b.id)}"><div class="ph">${pic(b.foto,b.nome)}</div><div class="cb"><h3>${esc(b.nome)}</h3><p>${[b.birrificio,b.stile].filter(Boolean).map(esc).join(' · ')}</p></div></button>`).join(''):'<p class="note" style="margin:8px 0 0"><b>Non ce l\'avete.</b></p>';
+    $('#step2').hidden=false;
+    $('#addnew').textContent=(m.length?'Nessuna di queste: aggiungi "':'Aggiungi "')+sn.value.trim()+'"';
+    $('#sres').querySelectorAll('.hit').forEach(c=>c.onclick=()=>showFound(c.dataset.id));
+  });
+  $('#addnew').onclick=()=>showForm({nome:sn.value.trim()},'Non c\'è in collezione: fai la foto dell\'etichetta.',null,wish);
+}
+
+async function onCode(code){
+  code=String(code).replace(/\D/g,'');
+  const wish=cur&&cur.wish;
+  const have=D.birre.filter(b=>String(b.barcode)===code);
+  if(have.length===1)return showFound(have[0].id,code);
+  if(have.length>1)return showFoundMany(have,code);
+  $('#st').innerHTML='<span class="spin"></span>Codice '+esc(code)+': cerco la birra…'+(D.ia?' (può volerci qualche secondo)':'');
+  let r=null;
+  if(navigator.onLine){try{r=await run('lookupBarcode',code)}catch(e){}}
+  else{const base={barcode:code};if(wish){base.nome=wish.nome;base.birrificio=wish.birrificio}return showForm(base,'Sei senza internet: fai la foto e scrivi almeno il nome. Il resto lo completi dopo.',null,wish)}
+  if(!cur||cur.view!=='add')return;
+  if(r&&r.nome)return showConfirm(r,code,wish);
+  const base={barcode:code};if(wish){base.nome=wish.nome;base.birrificio=wish.birrificio}
+  showForm(base,r&&r.limite?'La ricerca automatica ha finito le prove gratuite di oggi. Fai la foto dell\'etichetta o scrivi a mano.':'Non l\'ho trovata in automatico. Fai la foto dell\'etichetta.',null,wish);
+}
+
+function showConfirm(r,code,wish){
+  cur={view:'confirm'};
+  let web=r.fotoData?'data:'+(r.fotoMime||'image/jpeg')+';base64,'+r.fotoData:'';
+  open(`<h2>È questa?</h2>
+  <div class="ph" style="border-radius:14px;max-height:55vh">${web?`<img src="${web}" alt="">`:'<span>Nessuna foto trovata: la farai tu</span>'}</div>
+  <h3 style="font-size:26px;margin-top:12px">${esc(r.nome)}</h3>
+  <p class="meta">${[r.birrificio,r.stile,r.abv?r.abv+'% vol':'',r.paese].filter(Boolean).map(esc).join(' · ')}</p>
+  <p class="note">Trovata con ${esc(r.fonte||'la ricerca')} · codice ${esc(code)}</p>
+  <div class="acts"><button class="btn" id="yes" style="flex:1">Sì, è questa</button><button class="btn2" id="no" style="flex:1">No, la inserisco io</button></div>
+  <p class="note">Controlla bene nome e birrificio: la ricerca automatica a volte sbaglia.</p>`);
+  $('#yes').onclick=async()=>{
+    let preset=null;
+    if(web){const c=await toCanvas(web,1100);if(c){const d=c.toDataURL('image/jpeg',.8);preset={data:d.split(',')[1],mime:'image/jpeg',url:d}}}
+    showForm({barcode:code,nome:r.nome,birrificio:r.birrificio,stile:r.stile,abv:r.abv,paese:r.paese},preset?'Controlla i dati e salva. Se la foto non mostra bene l\'etichetta, usa la tua.':'Manca la foto: scattala tu.',preset,wish);
+  };
+  $('#no').onclick=()=>showForm(wish?{barcode:code,nome:wish.nome,birrificio:wish.birrificio}:{barcode:code},'Ok, fai la foto dell\'etichetta.',null,wish);
+}
+
+
+/* Codice a barre già in collezione: schermata riassuntiva, niente foto da fare */
+function showFound(id,code){
+  const b=D.birre.find(x=>sameId(x.id,id));if(!b)return close();
+  cur={view:'found',id};
+  const a=avg(id),n=revsOf(id).length;
+  open(`<div class="flash"><b>Ce l'avete già!</b></div>
+  <div class="ph" style="border-radius:14px;max-height:52vh">${pic(b.foto,b.nome,1200)}${isDrunk(b)?'<b class="tag">Bevuta</b>':''}</div>
+  <h2 style="margin-top:12px">${esc(b.nome)}</h2>
+  <p class="meta">${[b.birrificio,b.stile,b.abv?b.abv+'% vol':'',b.paese].filter(Boolean).map(esc).join(' · ')}</p>
+  <p class="meta">${isDrunk(b)?'Bevuta':'Piena'}${b.posizione?' · '+esc(b.posizione):''} · aggiunta da ${esc(b.aggiuntaDa||'?')}</p>
+  <div class="st" style="font-size:20px">${a.n?stars(a.v)+`<small>media ${a.v.toFixed(1)}</small>`:'<small>Ancora nessun voto</small>'}</div>
+  <div class="acts"><button class="btn" id="fopen">${n?'Apri e leggi i commenti ('+n+')':'Apri la scheda'}</button><button class="btn2" id="fnext">Scansiona un'altra</button></div>
+  <button class="btn2" id="fvar" style="width:100%;margin-top:12px">No, è una variante diversa</button>
+  <p class="note">Alcuni birrifici usano lo stesso codice a barre per più birre o per annate diverse.</p>`);
+  $('#fopen').onclick=()=>showBeer(b.id);
+  $('#fvar').onclick=()=>newVariant(b,code);
+  $('#fnext').onclick=()=>showAdd();
+}
+
+
+function newVariant(b,code){
+  showForm({barcode:code||b.barcode,birrificio:b.birrificio,paese:b.paese},'Nuova variante con lo stesso codice a barre: fai la foto dell\'etichetta e controlla il nome.',null,null,true);
+}
+function showFoundMany(list,code){
+  cur={view:'found'};
+  open(`<div class="flash"><b>Con questo codice avete già ${list.length} birre</b></div>
+  <p class="note">È una di queste? Toccala per aprirla.</p>
+  ${list.map(b=>`<button class="card" data-id="${esc(b.id)}" style="flex-direction:row;width:100%;margin-bottom:10px"><div class="ph" style="width:90px;flex:none">${pic(b.foto,b.nome)}</div><div class="cb"><h3>${esc(b.nome)}</h3><p>${[b.birrificio,b.stile,b.abv?b.abv+'%':''].filter(Boolean).map(esc).join(' · ')}</p><p class="by">${isDrunk(b)?'Bevuta':'Piena'}${b.posizione?' · '+esc(b.posizione):''}</p></div></button>`).join('')}
+  <button class="btn2" id="fvar" style="width:100%;margin-top:6px">Nessuna di queste: è una variante nuova</button>
+  <button class="btn2" id="fnext" style="width:100%;margin-top:10px">Scansiona un'altra</button>`);
+  sh.querySelectorAll('.card').forEach(c=>c.onclick=()=>showFound(c.dataset.id,code));
+  $('#fvar').onclick=()=>newVariant(list[0],code);
+  $('#fnext').onclick=()=>showAdd();
+}
+
+
+/* ---------- fotocamera con sagoma: foto tutte uguali (3:4, bottiglia centrata) ---------- */
+const BOTTLE='<svg viewBox="0 0 300 400" preserveAspectRatio="none"><path d="M128 18h44v10h-4v62c0 18 34 40 40 64v226c0 7-6 12-13 12H105c-7 0-13-5-13-12V154c6-24 40-46 40-64V28h-4z" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="8"/><path d="M128 18h44v10h-4v62c0 18 34 40 40 64v226c0 7-6 12-13 12H105c-7 0-13-5-13-12V154c6-24 40-46 40-64V28h-4z" fill="none" stroke="#e3b341" stroke-width="3.5" stroke-dasharray="10 6"/><rect x="100" y="215" width="100" height="105" rx="6" fill="none" stroke="#000" stroke-opacity=".45" stroke-width="7"/><rect x="100" y="215" width="100" height="105" rx="6" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="6 6"/></svg>';
+function photoCapture(title){
+  return new Promise(resolve=>{
+    let stream=null,finished=false;
+    const el=document.createElement('div');el.className='cam';document.body.appendChild(el);
+    const stop=()=>{if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}};
+    const finish=v=>{if(finished)return;finished=true;stop();el.remove();resolve(v)};
+    const pick=document.createElement('input');pick.type='file';pick.accept='image/*';
+    const loadFile=file=>new Promise(ok=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{const c=document.createElement('canvas');const k=Math.min(1,2400/Math.max(i.width,i.height));c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c)};i.onerror=()=>{URL.revokeObjectURL(u);ok(null)};i.src=u});
+    pick.onchange=async()=>{const f=pick.files[0];if(!f)return;const c=await loadFile(f);if(!c)return;stop();const r=c.width/c.height>3/4?{h:c.height,w:c.height*3/4}:{w:c.width,h:c.width*4/3};review(c,{x:(c.width-r.w)/2,y:(c.height-r.h)/2,w:r.w,h:r.h})};
+    /* passo 1: inquadra */
+    const shoot=async()=>{
+      el.innerHTML=`<div class="camhead"><b>${esc(title)}</b><button class="camx" aria-label="Annulla">×</button></div>
+      <div class="camview" id="cv"><video playsinline muted autoplay></video><div class="frame">${BOTTLE}</div></div>
+      <p class="camtip">Metti la bottiglia dentro la sagoma, con l'etichetta dritta e ben illuminata.</p>
+      <div class="cambar"><button class="btn2" id="cgal">Galleria</button><button class="shoot" id="cshot" aria-label="Scatta"></button><span style="width:96px"></span></div>`;
+      el.querySelector('.camx').onclick=()=>finish(null);
+      el.querySelector('#cgal').onclick=()=>pick.click();
+      const v=el.querySelector('video'),cv=el.querySelector('#cv'),fr=el.querySelector('.frame');
+      try{
+        const framed=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+        if(framed||!navigator.mediaDevices)throw new Error('no live camera');
+        stream=await Promise.race([navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false}),new Promise((_,ko)=>setTimeout(()=>ko(new Error('timeout')),8000))]);
+        if(finished){stop();return}
+        v.srcObject=stream;await v.play().catch(()=>{});
+      }catch(e){
+        el.querySelector('.camtip').textContent='Scatta la foto con la fotocamera del telefono (bottiglia dritta, etichetta al centro) o sceglila dalla galleria: dopo la sistemi nel riquadro.';el.querySelector('.frame').style.display='none';
+        const nat=document.createElement('button');nat.className='btn';nat.textContent='Fotocamera del telefono';nat.style.cssText='margin:0 16px 10px';
+        nat.onclick=()=>{pick.setAttribute('capture','environment');pick.click()};el.querySelector('.cambar').before(nat);
+        el.querySelector('#cshot').disabled=true;return;
+      }
+      el.querySelector('#cshot').onclick=()=>{
+        if(!v.videoWidth)return;
+        const W=cv.clientWidth,H=cv.clientHeight,k=Math.max(W/v.videoWidth,H/v.videoHeight),ox=(W-v.videoWidth*k)/2,oy=(H-v.videoHeight*k)/2;
+        const r=fr.getBoundingClientRect(),c0=cv.getBoundingClientRect();
+        const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
+        if(navigator.vibrate)navigator.vibrate(30);
+        stop();
+        review(c,{x:(r.left-c0.left-ox)/k,y:(r.top-c0.top-oy)/k,w:r.width/k,h:r.height/k});
+      };
+    };
+    /* passo 2: controlla, sposta, ingrandisci */
+    const review=(src,base)=>{
+      let cx=base.x+base.w/2,cy=base.y+base.h/2,z=1;
+      el.innerHTML=`<div class="camhead"><b>Va bene così?</b><button class="camx" aria-label="Annulla">×</button></div>
+      <div class="camview rv"><canvas width="600" height="800"></canvas></div>
+      <p class="camtip">Così apparirà nella galleria. Trascina per spostarla, usa la barra per ingrandire.</p>
+      <input type="range" class="zoom" min="0.7" max="2.5" step="0.01" value="1" aria-label="Ingrandimento">
+      <div class="cambar"><button class="btn2" id="cagain">Rifai</button><button class="btn" id="cok">Va bene</button></div>`;
+      const cnv=el.querySelector('canvas'),ctx=cnv.getContext('2d');
+      const draw=()=>{const w=base.w/z,h=base.h/z;ctx.fillStyle='#fff';ctx.fillRect(0,0,600,800);ctx.drawImage(src,cx-w/2,cy-h/2,w,h,0,0,600,800)};draw();
+      el.querySelector('.zoom').oninput=e=>{z=+e.target.value;draw()};
+      let drag=null;
+      cnv.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,cx,cy};cnv.setPointerCapture(e.pointerId)};
+      cnv.onpointermove=e=>{if(!drag)return;const f=(base.w/z)/cnv.clientWidth;cx=drag.cx-(e.clientX-drag.x)*f;cy=drag.cy-(e.clientY-drag.y)*f;draw()};
+      cnv.onpointerup=cnv.onpointercancel=()=>{drag=null};
+      el.querySelector('.camx').onclick=()=>finish(null);
+      el.querySelector('#cagain').onclick=()=>{pick.value='';pick.removeAttribute('capture');shoot()};
+      el.querySelector('#cok').onclick=()=>{const o=document.createElement('canvas');o.width=900;o.height=1200;const w=base.w/z,h=base.h/z,x=o.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,900,1200);x.drawImage(src,cx-w/2,cy-h/2,w,h,0,0,900,1200);finish(o.toDataURL('image/jpeg',.82))};
+    };
+    shoot();
+  });
+}
+
+/* ---------- scheda dati (nuova o modifica) ---------- */
+function showForm(b,flash,preset,wish,variant){
+  const ed=!!(b&&b.id);b=b||{};cur={view:'form'};
+  let foto=preset?{data:preset.data,mime:preset.mime}:null,foto2=null;
+  const opts=arr=>uniq(arr).map(x=>`<option value="${esc(x)}">`).join('');
+  const prevHtml=preset?`<img src="${preset.url}" alt="">`:(b.foto?pic(b.foto,b.nome):'<span>Fronte</span>');
+  let stato=isDrunk(b)?'bevuta':'piena';
+  open(`<h2>${ed?'Modifica birra':'Nuova birra'}</h2>${flashBox(flash)}
+  <div class="pick"><div class="ph" id="prev">${prevHtml}</div>
+  <div><button class="btn2" id="file" style="margin:0;font-weight:600">${preset||b.foto?'Usa la mia foto':'Foto etichetta *'}</button>
+  <div class="note" id="ai">${preset||b.foto?'':(D.ia?'Dalla foto leggo i dati in automatico.':'Obbligatoria.')}</div></div></div>
+  <div class="pick"><div class="ph" id="prev2">${b.foto2?pic(b.foto2,'Retro'):'<span>Retro</span>'}</div>
+  <div><button class="btn2" id="file2" style="margin:0">${b.foto2?'Cambia foto retro':'Foto retro (se c\'è)'}</button></div></div>
+  <label for="f_nome">Nome *</label><input class="in" id="f_nome" value="${esc(b.nome)}" autocomplete="off">
+  <div id="dup"></div>
+  <label for="f_bir">Birrificio</label><input class="in" id="f_bir" value="${esc(b.birrificio)}" list="l_bir" autocomplete="off">
+  <div class="row"><div><label for="f_st">Stile</label><input class="in" id="f_st" value="${esc(b.stile)}" list="l_st" autocomplete="off"></div>
+  <div><label for="f_abv">Gradazione %</label><input class="in" id="f_abv" inputmode="decimal" value="${esc(b.abv)}"></div></div>
+  <label for="f_pa">Paese</label><input class="in" id="f_pa" value="${esc(b.paese)}" list="l_pa" autocomplete="off">
+  <label for="f_pos">Dove si trova</label><input class="in" id="f_pos" value="${esc(b.posizione||(ed?'':'Casa di '+me))}" list="l_pos" autocomplete="off">
+  <label>Stato</label><div class="seg" id="seg"><button data-s="piena" aria-pressed="${stato==='piena'}">Piena</button><button data-s="bevuta" aria-pressed="${stato==='bevuta'}">Bevuta</button></div>
+  <label for="f_sc">Da bere entro (facoltativo)</label><input class="in" type="date" id="f_sc" value="${esc(ymd(b.scadenza))}">
+  <details${b.acquistoData||b.acquistoLuogo||b.prezzo||b.barcode?' open':''}><summary>Acquisto e codice a barre</summary>
+  <div class="row"><div><label for="f_ad">Data acquisto</label><input class="in" type="date" id="f_ad" value="${esc(ymd(b.acquistoData))}"></div>
+  <div><label for="f_pr">Prezzo €</label><input class="in" id="f_pr" inputmode="decimal" value="${esc(String(b.prezzo||'').replace('.',','))}"></div></div>
+  <label for="f_al">Dove l'hai comprata</label><input class="in" id="f_al" value="${esc(b.acquistoLuogo)}" list="l_al" autocomplete="off">
+  <label for="f_bc">Codice a barre</label><input class="in" id="f_bc" inputmode="numeric" value="${esc(b.barcode)}" autocomplete="off">
+  </details>
+  <datalist id="l_bir">${opts(D.birre.map(x=>x.birrificio))}</datalist>
+  <datalist id="l_st">${opts([...STILI,...D.birre.map(x=>x.stile)])}</datalist>
+  <datalist id="l_pa">${opts(['Italia','Belgio','Germania','Regno Unito','Irlanda','Repubblica Ceca','Paesi Bassi','Danimarca','Stati Uniti',...D.birre.map(x=>x.paese)])}</datalist>
+  <datalist id="l_pos">${opts(posOpts())}</datalist>
+  <datalist id="l_al">${opts(D.birre.map(x=>x.acquistoLuogo))}</datalist>
+  <div class="acts savebar"><button class="btn" id="saveB">${ed?'Salva modifiche':'Salva'}</button>${ed?'':'<button class="btn2" id="saveN">Salva e prossima</button>'}</div>
+  <div class="err" id="ferr"></div>`);
+  const f=id=>$('#'+id);
+  $('#seg').onclick=e=>{const k=e.target.closest('button');if(!k)return;stato=k.dataset.s;[...$('#seg').children].forEach(c=>c.setAttribute('aria-pressed',c===k))};
+  const checkDup=()=>{const n=norm(f('f_nome').value);const d=n.length<3?[]:D.birre.filter(x=>x.id!==b.id&&similar(x.nome,n));
+    f('dup').innerHTML=d.length?`<div class="dup">Attenzione, c'è già: ${d.slice(0,3).map(x=>'<b>'+esc(x.nome)+'</b>'+(x.birrificio?' ('+esc(x.birrificio)+')':'')).join(', ')}</div>`:''};
+  f('f_nome').addEventListener('input',checkDup);checkDup();
+  const fill=async data=>{
+    const empty=['f_nome','f_bir','f_st','f_abv','f_pa'].some(id=>!f(id).value.trim());
+    if(!D.ia||!empty){f('ai').textContent='';return}
+    f('ai').innerHTML='<span class="spin"></span>Leggo l\'etichetta…';
+    if(!navigator.onLine){f('ai').textContent='Senza internet la lettura automatica non funziona: scrivi tu.';return}
+    let r=null;try{r=await run('readLabel',data)}catch(x){}
+    if(!f('ai'))return;
+    if(r&&r.limite){f('ai').textContent='Lettura automatica finita per oggi: completa a mano.';return}
+    if(!r){f('ai').textContent='Non sono riuscito a leggerla: completa a mano.';return}
+    const map={nome:'f_nome',birrificio:'f_bir',stile:'f_st',abv:'f_abv',paese:'f_pa'};
+    for(const k in map){const el=f(map[k]);if(el&&!el.value.trim()&&r[k])el.value=r[k]}
+    f('ai').textContent='Dati letti dall\'etichetta: controllali.';checkDup();
+  };
+  f('file').onclick=async e=>{e.preventDefault();const d=await photoCapture('Fronte: l\'etichetta principale');if(!d)return;foto={data:d.split(',')[1],mime:'image/jpeg'};f('prev').innerHTML=`<img src="${d}" alt="">`;fill(foto.data)};
+  f('file2').onclick=async e=>{e.preventDefault();const d=await photoCapture('Retro: l\'etichetta dietro');if(!d)return;foto2=d.split(',')[1];f('prev2').innerHTML=`<img src="${d}" alt="">`;fill(foto2)};
+  let okShared=false;
+  const save=async next=>{
+    const nome=f('f_nome').value.trim();
+    if(!foto&&!b.foto){f('ferr').textContent='Manca la foto dell\'etichetta davanti.';return}
+    if(!nome){f('ferr').textContent='Scrivi almeno il nome.';f('f_nome').focus();return}
+    const bc=f('f_bc').value.replace(/\D/g,'');
+    const other=bc&&D.birre.find(x=>String(x.barcode)===bc&&x.id!==b.id);
+    if(other&&!variant&&!okShared){okShared=true;f('ferr').textContent='Questo codice a barre è già di "'+other.nome+'". Se è una variante diversa, tocca di nuovo Salva.';f('f_bc').closest('details').open=true;return}
+    if(other&&norm(other.nome)===norm(nome)){f('ferr').textContent='Esiste già "'+other.nome+'" con questo codice: cambia il nome della variante (es. aggiungi l\'annata o la versione).';f('f_nome').focus();return}
+    const btns=sh.querySelectorAll('.acts button');btns.forEach(x=>x.disabled=true);f('saveB').textContent='Salvo…';
+    const obj={id:b.id||'',nome,birrificio:f('f_bir').value.trim(),stile:f('f_st').value.trim(),abv:f('f_abv').value.trim().replace(',','.'),paese:f('f_pa').value.trim(),
+      posizione:f('f_pos').value.trim(),stato,acquistoData:f('f_ad').value,scadenza:f('f_sc').value,acquistoLuogo:f('f_al').value.trim(),prezzo:f('f_pr').value.trim().replace(',','.'),barcode:bc,
+      foto:b.foto||'',foto2:b.foto2||'',aggiuntaDa:b.aggiuntaDa||me,modificataDa:ed?me:'',fotoData:foto?foto.data:null,fotoMime:foto?foto.mime:null,foto2Data:foto2};
+    try{
+      const tid=obj.id||tmpId();
+      const opt=Object.assign({},obj,{id:tid,data:b.data||Date.now(),modificataDa:ed?me:(b.modificataDa||''),modificataIl:ed?Date.now():b.modificataIl,foto:obj.fotoData?'data:'+(obj.fotoMime||'image/jpeg')+';base64,'+obj.fotoData:obj.foto,foto2:obj.foto2Data?'data:image/jpeg;base64,'+obj.foto2Data:obj.foto2});
+      ['fotoData','fotoMime','foto2Data'].forEach(k=>delete opt[k]);
+      const row=await act('saveBeer',[Object.assign({},obj,obj.id?{}:{_tmp:tid})],opt);
+      D.birre=D.birre.filter(x=>String(x.id)!==String(row.id));D.birre.push(row);
+      render();
+      if(next)showAdd('Salvata: '+nome+'. Avanti con la prossima.');else showBeer(row.id,'Salvata.');
+    }catch(e){btns.forEach(x=>x.disabled=false);f('saveB').textContent='Riprova';f('ferr').textContent=/Memoria/.test(e&&e.message)?e.message:'Non riesco a salvare. Riprova tra poco.'}
+  };
+  f('saveB').onclick=()=>save(false);
+  if(!ed)f('saveN').onclick=()=>save(true);
+}
+
+/* ---------- statistiche ---------- */
+function bars(pairs,max){
+  if(!pairs.length)return '<p class="note">Ancora niente.</p>';
+  const top=Math.max(...pairs.map(p=>p[1]))||1;
+  return pairs.slice(0,max||10).map(([k,v,lab])=>`<div class="bar"><span title="${esc(k)}">${esc(k)}</span><i style="width:${Math.max(4,v/top*100)}%"></i><b>${esc(lab==null?v:lab)}</b></div>`).join('');
+}
+const countBy=(arr,fn)=>{const m={};arr.forEach(x=>{const k=String(fn(x)||'').trim();if(k)m[k]=(m[k]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1])};
+const num=v=>{const n=parseFloat(String(v||'').replace(',','.'));return isNaN(n)?null:n};
+const euro=n=>n.toFixed(2).replace('.',',')+' €';
+const abvBand=b=>{const n=num(b.abv);return n==null?'':n<5?'meno di 5%':n<7?'5 – 6,9%':n<9?'7 – 8,9%':'9% e oltre'};
+const DIMS={paese:['Paese',b=>b.paese],stile:['Stile',b=>b.stile],birrificio:['Birrificio',b=>b.birrificio],posizione:['Dove si trova',b=>b.posizione],
+  aggiuntaDa:['Aggiunta da',b=>b.aggiuntaDa],stato:['Piena / bevuta',b=>isDrunk(b)?'Bevuta':'Piena'],abv:['Gradazione',abvBand],
+  anno:['Anno di aggiunta',b=>b.data?String(new Date(b.data).getFullYear()):''],acquistoLuogo:['Dove è stata comprata',b=>b.acquistoLuogo]};
+const MEAS={n:'Numero di birre',voto:'Media dei voti',prezzo:'Prezzo medio',spesa:'Spesa totale'};
+const PANELS={top:'Le più votate',paese:'Per paese',stile:'Per stile',birrificio:'Birrifici più presenti',posizione:'Dove si trovano',
+  aggiuntaDa:'Chi ne ha aggiunte di più',rec:'Recensioni scritte',pref:'Le preferite di ognuno',soldi:'Spesa e prezzi',abv:'Gradazione'};
+let ST={dims:['paese'],meas:'n',panels:['top','paese','stile','aggiuntaDa','rec'],all:false};
+try{const s=JSON.parse(localStorage.getItem('birre33_stats')||'null');if(s&&s.dims)ST=Object.assign(ST,s)}catch(e){}
+const saveST=()=>{try{localStorage.setItem('birre33_stats',JSON.stringify(ST))}catch(e){}};
+
+function pivot(B){
+  const groups={};
+  for(const b of B){
+    const parts=ST.dims.map(d=>String(DIMS[d][1](b)||'').trim()||'(non indicato)');
+    const k=parts.join(' · ');(groups[k]=groups[k]||[]).push(b);
+  }
+  const rows=Object.entries(groups).map(([k,list])=>{
+    if(ST.meas==='n')return [k,list.length,String(list.length)];
+    if(ST.meas==='voto'){const v=list.map(b=>avg(b.id)).filter(a=>a.n);if(!v.length)return null;const m=v.reduce((s,a)=>s+a.v,0)/v.length;return [k,m,m.toFixed(1)+' ★']}
+    const p=list.map(b=>num(b.prezzo)).filter(x=>x!=null);if(!p.length)return null;
+    const tot=p.reduce((s,x)=>s+x,0);return ST.meas==='spesa'?[k,tot,euro(tot)]:[k,tot/p.length,euro(tot/p.length)];
+  }).filter(Boolean).sort((a,b)=>b[1]-a[1]);
+  return rows;
+}
+
+function renderStats(){
+  const B=D.birre,drunk=B.filter(isDrunk).length;
+  const rated=B.map(b=>[b,avg(b.id)]).filter(x=>x[1].n).sort((a,b)=>b[1].v-a[1].v||b[1].n-a[1].n);
+  const prices=B.map(b=>num(b.prezzo)).filter(x=>x!=null),abvs=B.map(b=>num(b.abv)).filter(x=>x!=null);
+  const rows=ST.dims.length?pivot(B):[];
+  const chk=(name,val,label,on,type)=>`<label class="ck"><input type="${type||'checkbox'}" name="${name}" value="${esc(val)}"${on?' checked':''}> ${esc(label)}</label>`;
+  const P={
+    top:()=>bars(rated.map(([b,a])=>[b.nome,a.v,a.v.toFixed(1)+' ★'])),
+    paese:()=>bars(countBy(B,b=>b.paese)),
+    stile:()=>bars(countBy(B,b=>b.stile)),
+    birrificio:()=>bars(countBy(B,b=>b.birrificio)),
+    posizione:()=>bars(countBy(B,b=>b.posizione)),
+    aggiuntaDa:()=>bars(countBy(B,b=>b.aggiuntaDa)),
+    rec:()=>bars(countBy(D.assaggi,t=>t.persona)),
+    pref:()=>D.persone.map(p=>{const l=B.map(b=>[b,lastVotes(b.id)[p]]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);return `<p style="margin:10px 0 2px;font-weight:600">${esc(p)}</p>`+bars(l.map(([b,v])=>[b.nome,v,v+' ★']),5)}).join(''),
+    soldi:()=>prices.length?`<p>Spesa totale: <b>${euro(prices.reduce((s,x)=>s+x,0))}</b></p><p>Prezzo medio: <b>${euro(prices.reduce((s,x)=>s+x,0)/prices.length)}</b> su ${prices.length} birre con prezzo</p>`+`<p class="note">Le più care</p>`+bars(B.filter(b=>num(b.prezzo)!=null).sort((a,b)=>num(b.prezzo)-num(a.prezzo)).map(b=>[b.nome,num(b.prezzo),euro(num(b.prezzo))]),5):'<p class="note">Nessun prezzo inserito.</p>',
+    abv:()=>abvs.length?`<p>Gradazione media: <b>${(abvs.reduce((s,x)=>s+x,0)/abvs.length).toFixed(1).replace('.',',')}%</b></p>`+bars(countBy(B,abvBand))+`<p class="note">La più forte</p>`+bars(B.filter(b=>num(b.abv)!=null).sort((a,b)=>num(b.abv)-num(a.abv)).map(b=>[b.nome,num(b.abv),String(b.abv).replace('.',',')+'%']),3):'<p class="note">Nessuna gradazione inserita.</p>'
+  };
+  $('#v_stats').innerHTML=`<div class="kpis">
+  <div class="kpi"><b>${B.length}</b>birre in collezione</div>
+  <div class="kpi"><b>${B.length-drunk}</b>piene</div>
+  <div class="kpi"><b>${drunk}</b>bevute</div></div>
+  <div class="box"><h3>Crea la tua statistica</h3>
+  <p class="note" style="margin-top:0">Spunta uno o più dati: se ne spunti più di uno vengono combinati (es. Paese + Stile = "Belgio · Tripel").</p>
+  <div class="cks" id="st_dims">${Object.entries(DIMS).map(([k,[l]])=>chk('dim',k,l,ST.dims.includes(k))).join('')}</div>
+  <p style="font-weight:600;margin:12px 0 4px">Cosa contare</p>
+  <div class="cks" id="st_meas">${Object.entries(MEAS).map(([k,l])=>chk('meas',k,l,ST.meas===k,'radio')).join('')}</div>
+  <div style="margin-top:14px">${ST.dims.length?(rows.length?bars(rows,ST.all?rows.length:15):'<p class="note">Non ci sono dati per questa combinazione.</p>'):'<p class="note">Spunta almeno un dato.</p>'}</div>
+  ${rows.length>15?`<button class="btn2 sm" id="st_all" style="margin-top:8px">${ST.all?'Mostra meno':'Mostra tutte ('+rows.length+')'}</button>`:''}
+  </div>
+  <details class="box" style="padding:10px 14px"><summary>Scegli i riquadri da vedere</summary><div class="cks" id="st_pan">${Object.entries(PANELS).map(([k,l])=>chk('pan',k,l,ST.panels.includes(k))).join('')}</div></details>
+  <div class="stats2">${ST.panels.filter(k=>P[k]).map(k=>`<div class="box"><h3>${esc(PANELS[k])}</h3>${P[k]()}</div>`).join('')}</div>`;
+  $('#st_dims').onchange=()=>{ST.dims=[...$('#st_dims').querySelectorAll('input:checked')].map(i=>i.value);ST.all=false;saveST();renderStats()};
+  $('#st_meas').onchange=()=>{const i=$('#st_meas').querySelector('input:checked');if(i)ST.meas=i.value;saveST();renderStats()};
+  $('#st_pan').onchange=()=>{ST.panels=[...$('#st_pan').querySelectorAll('input:checked')].map(i=>i.value);saveST();const open=true;renderStats();const d=$('#v_stats details');if(d)d.open=open};
+  const all=$('#st_all');if(all)all.onclick=()=>{ST.all=!ST.all;saveST();renderStats()};
+}
+
+/* ---------- navigazione ---------- */
+function setView(v){
+  view=v;
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
+  ['coll','stats'].forEach(k=>$('#v_'+k).hidden=k!==v);
+  $('#tools').style.display=v==='stats'?'none':'';
+  $('#sort').style.display=v==='coll'?'':'none';
+  render();
+}
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)};
+$('#q').addEventListener('input',()=>{shown=60;render()});
+$('#more').onclick=()=>{shown+=60;render()};
+$('#sort').onclick=e=>{const k=e.target.closest('button');if(!k)return;if(k.dataset.f)return showFilters();sort=k.dataset.s;shown=60;saveUI();[...$('#sort').children].forEach(c=>{if(c.dataset.s)c.setAttribute('aria-pressed',c===k)});render()};
+[...$('#sort').children].forEach(c=>{if(c.dataset.s)c.setAttribute('aria-pressed',c.dataset.s===sort)});
+$('#grid').onclick=e=>{const c=e.target.closest('.card');if(c)showBeer(c.dataset.id)};
+$('#grid').addEventListener('keydown',e=>{const c=e.target.closest('.card');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();showBeer(c.dataset.id)}});
+$('#grid').addEventListener('scroll',e=>{const w=e.target;if(!w.classList||!w.classList.contains('swp'))return;const n=Math.round(w.scrollLeft/w.clientWidth);w.parentNode.querySelectorAll('.dots i').forEach((d,k)=>d.classList.toggle('on',k===n))},true);
+$('#scanbtn').onclick=()=>{if(!me)return pickPerson();showAdd()};
+function addNamed(){const n=$('#q').value.trim();if(!me)return pickPerson();showForm({nome:n},'Non c\'è in collezione: fai la foto dell\'etichetta.')}
+$('#who').onclick=()=>showProfile();
+setInterval(async()=>{if(Q.length)return flush();if(document.hidden||!navigator.onLine||ov.classList.contains('on')||document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;try{const d=await run('getData');d.cercare=d.cercare||[];D=d;saveCache(d);render()}catch(e){}},60000);
+load();
+if('serviceWorker' in navigator&&!inGoogle&&(location.protocol==='https:'||location.hostname==='localhost')){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
+</body>
+</html>
