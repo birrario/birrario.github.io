@@ -317,6 +317,12 @@ const isNet=e=>!navigator.onLine||/network|internet|connessione|failed to fetch|
 const tmpId=()=>'tmp'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 /* prova a salvare; se manca internet mette in coda e torna il risultato "provvisorio" */
 async function act(fn,args,opt){
+  /* con "opt" (il risultato provvisorio) il salvataggio è istantaneo: resta sul telefono e parte in sottofondo */
+  if(opt!==undefined&&!inGoogle){
+    Q.push({fn,args,opt:opt||null});
+    if(!(await saveQ())){Q.pop();if(navigator.onLine)return await run(fn,...args);throw new Error('Memoria del telefono piena: collegati a internet per inviare quello che è in attesa.')}
+    showOffline();setTimeout(flush,0);return opt;
+  }
   try{if(!navigator.onLine)throw new Error('network');return await run(fn,...args)}
   catch(e){
     if(!isNet(e))throw e;
@@ -325,6 +331,7 @@ async function act(fn,args,opt){
     showOffline();return opt;
   }
 }
+let sendErr='';
 const mapId=v=>(v&&IDMAP[v])||v;
 async function flush(){
   if(flushing||!Q.length||!navigator.onLine)return;flushing=true;
@@ -337,7 +344,10 @@ async function flush(){
       Q.shift();await saveQ();LS.set('birre33_idmap',IDMAP);
     }
     const d=await run('getData');d.cercare=d.cercare||[];D=d;saveCache(d);if(!Q.length){IDMAP={};LS.set('birre33_idmap',{})}render();
-  }catch(e){}finally{flushing=false;showOffline()}
+  }catch(e){
+    /* errore vero del server (non di rete): non blocca gli altri salvataggi */
+    if(e&&e.message!=='pin'&&!isNet(e)&&Q.length){const it=Q.shift();await saveQ();sendErr='Non sono riuscito a inviare '+(it.fn==='saveBeer'?'"'+((it.args[0]||{}).nome||'una birra')+'"':'un salvataggio')+': rifallo, per favore.';flushing=false;showOffline();if(Q.length)return flush();try{const d=await run('getData');d.cercare=d.cercare||[];D=d;saveCache(d);render();if(cur&&cur.id&&String(cur.id).startsWith('tmp')&&!D.birre.some(x=>sameId(x.id,cur.id)))close()}catch(x){}return}
+  }finally{flushing=false;showOffline()}
 }
 function applyQueue(){ /* rimette nella vista quello che è ancora in attesa */
   for(const it of Q){const o=it.opt;if(!o)continue;
@@ -352,6 +362,8 @@ function applyQueue(){ /* rimette nella vista quello che è ancora in attesa */
 function showOffline(){
   const el=document.getElementById('offline');if(!el)return;
   const n=Q.length,off=!navigator.onLine;
+  if(sendErr&&!off){el.innerHTML=`<div class="banner off"><span>${esc(sendErr)}</span><button class="btn2 sm" id="errOk">Ok</button></div>`;document.getElementById('errOk').onclick=()=>{sendErr='';showOffline()};return}
+  if(n&&!off){el.innerHTML=`<div class="banner"><span><span class="spin"></span>Invio in corso${n>1?' ('+n+')':''}…</span></div>`;return}
   el.innerHTML=off||n?`<div class="banner off"><span>${off?'<b>Sei senza internet.</b> Vedi la copia salvata sul telefono.':''} ${n?esc(n+(n===1?' salvataggio in attesa':' salvataggi in attesa'))+(off?': partiranno appena torna la connessione.':'…'):''}</span>${n&&!off?'<button class="btn2 sm" id="flushNow">Invia ora</button>':''}</div>`:'';
   const b=document.getElementById('flushNow');if(b)b.onclick=flush;
 }
@@ -545,7 +557,7 @@ function showBeer(id,flash,editRev){
   <div class="acts" style="margin-top:22px"><button class="btn2" id="edB">Modifica birra</button><button class="btn2 danger" id="delB">Elimina</button></div>`);
   let v=er?Number(er.voto)||0:0;
   $('#myst').onclick=e=>{const k=e.target.closest('button');if(!k)return;v=+k.dataset.v;[...$('#myst').children].forEach((c,i)=>c.classList.toggle('on',i<v))};
-  $('#drunk').onclick=async()=>{const val=isDrunk(b)?'piena':'bevuta';try{await act('setField',[b.id,'stato',val,me]);b.stato=val;b.modificataDa=me;b.modificataIl=Date.now();render();showBeer(b.id)}catch(e){$('#terr').textContent='Non riesco a salvare.'}};
+  $('#drunk').onclick=async()=>{const val=isDrunk(b)?'piena':'bevuta';try{await act('setField',[b.id,'stato',val,me],null);b.stato=val;b.modificataDa=me;b.modificataIl=Date.now();render();showBeer(b.id)}catch(e){$('#terr').textContent='Non riesco a salvare.'}};
   $('#saveT').onclick=async()=>{
     if(!v){$('#terr').textContent='Scegli almeno una stella.';return}
     const t={id:er?er.id:'',birraId:b.id,persona:me,voto:v,note:$('#nota').value.trim()};
@@ -557,13 +569,13 @@ function showBeer(id,flash,editRev){
   sh.querySelectorAll('[data-er]').forEach(x=>x.onclick=()=>showBeer(b.id,null,x.dataset.er));
   sh.querySelectorAll('[data-dr]').forEach(x=>{let armed=false;x.onclick=async()=>{
     if(!armed){armed=true;x.textContent='Sicuro?';setTimeout(()=>{armed=false;if(x.isConnected)x.textContent='Elimina'},4000);return}
-    try{await act('deleteTaste',[x.dataset.dr,me]);D.assaggi=D.assaggi.filter(r=>!sameId(r.id,x.dataset.dr));render();showBeer(b.id,'Recensione eliminata.')}catch(e){}
+    try{await act('deleteTaste',[x.dataset.dr,me],null);D.assaggi=D.assaggi.filter(r=>!sameId(r.id,x.dataset.dr));render();showBeer(b.id,'Recensione eliminata.')}catch(e){}
   }});
   $('#edB').onclick=()=>showForm(b);
   let armed=false;$('#delB').onclick=async()=>{
     const d=$('#delB');
     if(!armed){armed=true;d.textContent='Tocca ancora: va nel cestino';setTimeout(()=>{armed=false;if(d.isConnected)d.textContent='Elimina'},4000);return}
-    try{await act('deleteBeer',[b.id,me]);D.birre=D.birre.filter(x=>x.id!==b.id);D.assaggi=D.assaggi.filter(x=>!sameId(x.birraId,b.id));render();close()}catch(e){$('#terr').textContent='Non riesco a eliminarla.'}
+    try{await act('deleteBeer',[b.id,me],null);D.birre=D.birre.filter(x=>x.id!==b.id);D.assaggi=D.assaggi.filter(x=>!sameId(x.birraId,b.id));render();close()}catch(e){$('#terr').textContent='Non riesco a eliminarla.'}
   };
 }
 
@@ -686,7 +698,7 @@ async function onCode(code){
   if(have.length>1)return showFoundMany(have,code);
   $('#st').innerHTML='<span class="spin"></span>Codice '+esc(code)+': cerco la birra…'+(D.ia?' (può volerci qualche secondo)':'');
   let r=null;
-  if(navigator.onLine){try{r=await run('lookupBarcode',code)}catch(e){}}
+  if(navigator.onLine){r=await offLookup(code);if(!r){try{r=await run('lookupBarcode',code)}catch(e){}}}
   else{const base={barcode:code};if(wish){base.nome=wish.nome;base.birrificio=wish.birrificio}return showForm(base,'Sei senza internet: fai la foto e scrivi almeno il nome. Il resto lo completi dopo.',null,wish)}
   if(!cur||cur.view!=='add')return;
   if(r&&r.nome)return showConfirm(r,code,wish);
@@ -694,6 +706,18 @@ async function onCode(code){
   showForm(base,r&&r.limite?'La ricerca automatica ha finito le prove gratuite di oggi. Fai la foto dell\'etichetta o scrivi a mano.':'Non l\'ho trovata in automatico. Fai la foto dell\'etichetta.',null,wish);
 }
 
+/* Open Food Facts chiamato direttamente dal telefono: evita il giro dal server quando la birra c'è */
+async function offLookup(code){
+  try{
+    const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),5000);
+    const res=await fetch('https://world.openfoodfacts.org/api/v2/product/'+code+'.json?fields=product_name,product_name_it,brands,image_front_url,nutriments,countries',{signal:ctl.signal});clearTimeout(t);
+    if(!res.ok)return null;const j=await res.json(),p=j.product||{},nome=String(p.product_name_it||p.product_name||'').trim();
+    if(j.status!==1||!nome)return null;
+    const n=p.nutriments||{},out={nome,birrificio:String(p.brands||'').split(',')[0].trim(),stile:'',abv:String(n.alcohol_value||n.alcohol||'').replace(',','.').replace(/[^\d.]/g,''),paese:String(p.countries||'').split(',')[0].trim(),fonte:'Open Food Facts'};
+    if(p.image_front_url){try{const im=await fetch(p.image_front_url);if(im.ok){const c=await toCanvas(await im.blob(),1100);if(c){out.fotoData=c.toDataURL('image/jpeg',.8).split(',')[1];out.fotoMime='image/jpeg'}}}catch(e){}}
+    return out;
+  }catch(e){return null}
+}
 function showConfirm(r,code,wish){
   cur={view:'confirm'};
   let web=r.fotoData?'data:'+(r.fotoMime||'image/jpeg')+';base64,'+r.fotoData:'';
@@ -751,7 +775,8 @@ function showFoundMany(list,code){
 
 /* ---------- fotocamera con sagoma: foto tutte uguali (3:4, bottiglia centrata) ---------- */
 const BOTTLE='<svg viewBox="0 0 300 400" preserveAspectRatio="none"><path d="M128 18h44v10h-4v62c0 18 34 40 40 64v226c0 7-6 12-13 12H105c-7 0-13-5-13-12V154c6-24 40-46 40-64V28h-4z" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="8"/><path d="M128 18h44v10h-4v62c0 18 34 40 40 64v226c0 7-6 12-13 12H105c-7 0-13-5-13-12V154c6-24 40-46 40-64V28h-4z" fill="none" stroke="#e3b341" stroke-width="3.5" stroke-dasharray="10 6"/><rect x="100" y="215" width="100" height="105" rx="6" fill="none" stroke="#000" stroke-opacity=".45" stroke-width="7"/><rect x="100" y="215" width="100" height="105" rx="6" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="6 6"/></svg>';
-function photoCapture(title){
+const LABEL='<svg viewBox="0 0 300 400" preserveAspectRatio="none"><rect x="22" y="30" width="256" height="340" rx="10" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="8"/><rect x="22" y="30" width="256" height="340" rx="10" fill="none" stroke="#e3b341" stroke-width="3.5" stroke-dasharray="10 6"/><path d="M22 70V40q0-10 10-10h30M238 30h30q10 0 10 10v30M278 330v30q0 10-10 10h-30M62 370H32q-10 0-10-10v-30" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg>';
+function photoCapture(title,retro){
   return new Promise(resolve=>{
     let stream=null,finished=false;
     const el=document.createElement('div');el.className='cam';document.body.appendChild(el);
@@ -763,8 +788,8 @@ function photoCapture(title){
     /* passo 1: inquadra */
     const shoot=async()=>{
       el.innerHTML=`<div class="camhead"><b>${esc(title)}</b><button class="camx" aria-label="Annulla">×</button></div>
-      <div class="camview" id="cv"><video playsinline muted autoplay></video><div class="frame">${BOTTLE}</div></div>
-      <p class="camtip">Metti la bottiglia dentro la sagoma, con l'etichetta dritta e ben illuminata.</p>
+      <div class="camview" id="cv"><video playsinline muted autoplay></video><div class="frame">${retro?LABEL:BOTTLE}</div></div>
+      <p class="camtip">${retro?'Avvicinati finché l\'etichetta riempie il rettangolo: dritta, a fuoco, senza riflessi. Le scritte devono leggersi bene.':'Metti la bottiglia dentro la sagoma, con l\'etichetta dritta e ben illuminata.'}</p>
       <div class="cambar"><button class="btn2" id="cgal">Galleria</button><button class="shoot" id="cshot" aria-label="Scatta"></button><span style="width:96px"></span></div>`;
       el.querySelector('.camx').onclick=()=>finish(null);
       el.querySelector('#cgal').onclick=()=>pick.click();
@@ -808,7 +833,7 @@ function photoCapture(title){
       cnv.onpointerup=cnv.onpointercancel=()=>{drag=null};
       el.querySelector('.camx').onclick=()=>finish(null);
       el.querySelector('#cagain').onclick=()=>{pick.value='';pick.removeAttribute('capture');shoot()};
-      el.querySelector('#cok').onclick=()=>{const o=document.createElement('canvas');o.width=900;o.height=1200;const w=base.w/z,h=base.h/z,x=o.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,900,1200);x.drawImage(src,cx-w/2,cy-h/2,w,h,0,0,900,1200);finish(o.toDataURL('image/jpeg',.82))};
+      el.querySelector('#cok').onclick=()=>{const o=document.createElement('canvas');o.width=retro?1200:900;o.height=retro?1600:1200;const w=base.w/z,h=base.h/z,x=o.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,o.width,o.height);x.drawImage(src,cx-w/2,cy-h/2,w,h,0,0,o.width,o.height);finish(o.toDataURL('image/jpeg',retro?.85:.82))};
     };
     shoot();
   });
@@ -859,7 +884,7 @@ function showForm(b,flash,preset,wish,variant){
     if(!D.ia||!empty){f('ai').textContent='';return}
     f('ai').innerHTML='<span class="spin"></span>Leggo l\'etichetta…';
     if(!navigator.onLine){f('ai').textContent='Senza internet la lettura automatica non funziona: scrivi tu.';return}
-    let r=null;try{r=await run('readLabel',data)}catch(x){}
+    let r=null;try{let small=data;const c=await toCanvas('data:image/jpeg;base64,'+data,800);if(c)small=c.toDataURL('image/jpeg',.72).split(',')[1];r=await run('readLabel',small)}catch(x){}
     if(!f('ai'))return;
     if(r&&r.limite){f('ai').textContent='Lettura automatica finita per oggi: completa a mano.';return}
     if(!r){f('ai').textContent='Non sono riuscito a leggerla: completa a mano.';return}
@@ -868,7 +893,7 @@ function showForm(b,flash,preset,wish,variant){
     f('ai').textContent='Dati letti dall\'etichetta: controllali.';checkDup();
   };
   f('file').onclick=async e=>{e.preventDefault();const d=await photoCapture('Fronte: l\'etichetta principale');if(!d)return;foto={data:d.split(',')[1],mime:'image/jpeg'};f('prev').innerHTML=`<img src="${d}" alt="">`;fill(foto.data)};
-  f('file2').onclick=async e=>{e.preventDefault();const d=await photoCapture('Retro: l\'etichetta dietro');if(!d)return;foto2=d.split(',')[1];f('prev2').innerHTML=`<img src="${d}" alt="">`;fill(foto2)};
+  f('file2').onclick=async e=>{e.preventDefault();const d=await photoCapture('Retro: l\'etichetta dietro',true);if(!d)return;foto2=d.split(',')[1];f('prev2').innerHTML=`<img src="${d}" alt="">`;fill(foto2)};
   let okShared=false;
   const save=async next=>{
     const nome=f('f_nome').value.trim();
