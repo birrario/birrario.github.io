@@ -423,7 +423,7 @@ function render(){
   const qv=$('#q').value.trim();
   let list=filtered();const total=list.length;list=list.slice(0,shown);
   const m=$('#msg');
-  if(!D.birre.length){m.textContent='La collezione è vuota: aggiungi la prima birra con il tasto in basso.';m.style.display=''}
+  if(!D.birre.length){m.textContent='La collezione è vuota: aggiungi la prima birra con il tasto «Ricerca la birra» in alto.';m.style.display=''}
   else if(!total){m.textContent=$('#q').value?(qv.length>=3?'':'Scrivi almeno 3 lettere.'):sort==='exp'?'Nessuna bottiglia piena con la data "da bere entro".':'Nessuna birra con questi filtri.';m.style.display=''}
   else m.style.display='none';
   $('#addq').innerHTML=qv.length>=3&&!total?`<div class="banner"><span><b>Non ce l'avete.</b> Se ha il codice a barre, usa il tasto <b>Codice</b>: così la prossima volta la riconoscete subito.</span></div><button class="btn wide" id="addNamed">Aggiungi "${esc(qv)}"</button>`:'';
