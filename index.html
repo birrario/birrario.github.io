@@ -68,6 +68,16 @@ textarea.in{height:84px;padding:10px 12px;resize:vertical}
 .sm{height:36px;padding:0 12px;font-size:14px}
 .wide{width:100%;margin:0 0 10px;font-size:18px;height:60px}
 .danger{color:var(--acc)}
+.already{display:flex;gap:12px;align-items:center;background:#fdecea;border:2px solid var(--acc);color:#5c140b;border-radius:14px;padding:12px 14px;margin:6px 0 12px}
+.already b{display:block;font-size:18px;line-height:1.25}
+.already small{display:block;font-size:14px;margin-top:2px;opacity:.85}
+.alic{flex:none;width:34px;height:34px;border-radius:50%;background:var(--acc);color:#fff;font-weight:800;font-size:22px;display:flex;align-items:center;justify-content:center}
+@media(prefers-color-scheme:dark){.already{background:#3a1712;color:#ffd9d2}}
+.ask{position:fixed;inset:0;background:#000b;z-index:60;display:flex;align-items:center;justify-content:center;padding:24px}
+.askbox{background:var(--card);color:var(--ink);border-radius:16px;padding:20px;max-width:360px;width:100%;box-shadow:0 10px 30px #0006}
+.askbox p{margin:0 0 16px;font-size:17px;line-height:1.4}
+.askbtns{display:flex;gap:10px}.askbtns button{flex:1}
+.askbtns .askyes{background:var(--acc);color:#fff;box-shadow:none}
 .note{font-size:14px;color:var(--mute);margin-top:6px}
 .flash{background:var(--card);border-left:4px solid var(--amber);padding:8px 12px;border-radius:8px;margin-bottom:8px}
 .dup{background:#fde7c4;color:#5a3a0c;border-radius:10px;padding:8px 12px;margin-top:8px;font-size:14px}
@@ -338,12 +348,12 @@ async function flush(){
   try{
     while(Q.length){
       const it=Q[0],a=JSON.parse(JSON.stringify(it.args));
-      if(it.fn==='saveBeer'){const tmp=a[0]._tmp;delete a[0]._tmp;a[0].id=mapId(a[0].id);if(String(a[0].id).startsWith('tmp'))a[0].id='';const row=await run('saveBeer',a[0]);if(tmp)IDMAP[tmp]=row.id}
+      if(it.fn==='saveBeer'){const tmp=a[0]._tmp;delete a[0]._tmp;a[0].id=mapId(a[0].id);if(String(a[0].id).startsWith('tmp'))a[0].id='';const row=await run('saveBeer',a[0]);if(tmp)IDMAP[tmp]=row.id;const o=it.opt||{};if(row.foto&&/^data:/.test(o.foto||''))LOCALPIC[row.foto]=o.foto;if(row.foto2&&/^data:/.test(o.foto2||''))LOCALPIC[row.foto2]=o.foto2}
       else if(it.fn==='saveTaste'){const tmp=a[0]._tmp;delete a[0]._tmp;a[0].birraId=mapId(a[0].birraId);a[0].id=mapId(a[0].id);if(String(a[0].id).startsWith('tmp'))a[0].id='';const row=await run('saveTaste',a[0]);if(tmp)IDMAP[tmp]=row.id}
       else await run(it.fn,...a.map(mapId));
       Q.shift();await saveQ();LS.set('birre33_idmap',IDMAP);
     }
-    const d=await run('getData');d.cercare=d.cercare||[];D=d;saveCache(d);if(!Q.length){IDMAP={};LS.set('birre33_idmap',{})}render();
+    const d=await run('getData');d.cercare=d.cercare||[];D=d;saveCache(d);render();
   }catch(e){
     /* errore vero del server (non di rete): non blocca gli altri salvataggi */
     if(e&&e.message!=='pin'&&!isNet(e)&&Q.length){const it=Q.shift();await saveQ();sendErr='Non sono riuscito a inviare '+(it.fn==='saveBeer'?'"'+((it.args[0]||{}).nome||'una birra')+'"':'un salvataggio')+': rifallo, per favore.';flushing=false;showOffline();if(Q.length)return flush();try{const d=await run('getData');d.cercare=d.cercare||[];D=d;saveCache(d);render();if(cur&&cur.id&&String(cur.id).startsWith('tmp')&&!D.birre.some(x=>sameId(x.id,cur.id)))close()}catch(x){}return}
@@ -382,7 +392,8 @@ const revsOf=id=>D.assaggi.filter(t=>sameId(t.birraId,id)).sort((a,b)=>(b.data||
 const lastVotes=id=>{const m={};for(const t of revsOf(id))if(t.voto&&!(t.persona in m))m[t.persona]=Number(t.voto);return m};
 const avg=id=>{const v=Object.values(lastVotes(id));return v.length?{v:v.reduce((a,x)=>a+x,0)/v.length,n:v.length}:{v:0,n:0}};
 const tasters=id=>[...new Set(revsOf(id).map(t=>t.persona))];
-const src=(f,w)=>/^data:image\//.test(f)?f:'https://drive.google.com/thumbnail?id='+encodeURIComponent(f)+'&sz=w'+(w||600);
+const LOCALPIC={};
+const src=(f,w)=>/^data:image\//.test(f)?f:LOCALPIC[f]?LOCALPIC[f]:'https://drive.google.com/thumbnail?id='+encodeURIComponent(f)+'&sz=w'+(w||600);
 const pic=(f,alt,w)=>f?`<img src="${src(f,w)}" alt="${esc(alt)}" loading="lazy" referrerpolicy="no-referrer">`:`<span>${esc(alt||'Senza foto')}</span>`;
 const isDrunk=b=>norm(b.stato)==='bevuta';
 const uniq=arr=>[...new Set(arr.map(x=>String(x||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'it'));
@@ -567,19 +578,29 @@ function showBeer(id,flash,editRev){
   };
   if(er)$('#cancT').onclick=()=>showBeer(b.id);
   sh.querySelectorAll('[data-er]').forEach(x=>x.onclick=()=>showBeer(b.id,null,x.dataset.er));
-  sh.querySelectorAll('[data-dr]').forEach(x=>{let armed=false;x.onclick=async()=>{
-    if(!armed){armed=true;x.textContent='Sicuro?';setTimeout(()=>{armed=false;if(x.isConnected)x.textContent='Elimina'},4000);return}
-    try{await act('deleteTaste',[x.dataset.dr,me],null);D.assaggi=D.assaggi.filter(r=>!sameId(r.id,x.dataset.dr));render();showBeer(b.id,'Recensione eliminata.')}catch(e){}
+  sh.querySelectorAll('[data-dr]').forEach(x=>{x.onclick=async()=>{
+    if(!(await askSure('Sei sicuro di voler eliminare questo commento?','Sì, elimina')))return;
+    try{const rid=mapId(x.dataset.dr);await act('deleteTaste',[rid,me],null);D.assaggi=D.assaggi.filter(r=>!sameId(r.id,rid)&&!sameId(r.id,x.dataset.dr));render();showBeer(b.id,'Recensione eliminata.')}catch(e){}
   }});
   $('#edB').onclick=()=>showForm(b);
-  let armed=false;$('#delB').onclick=async()=>{
-    const d=$('#delB');
-    if(!armed){armed=true;d.textContent='Tocca ancora: va nel cestino';setTimeout(()=>{armed=false;if(d.isConnected)d.textContent='Elimina'},4000);return}
-    try{await act('deleteBeer',[b.id,me],null);D.birre=D.birre.filter(x=>x.id!==b.id);D.assaggi=D.assaggi.filter(x=>!sameId(x.birraId,b.id));render();close()}catch(e){$('#terr').textContent='Non riesco a eliminarla.'}
+  $('#delB').onclick=async()=>{
+    if(!(await askSure('Sei sicuro di voler eliminare "'+b.nome+'"? Finisce nel cestino insieme ai suoi commenti.','Sì, elimina')))return;
+    try{const bid=mapId(b.id);await act('deleteBeer',[bid,me],null);D.birre=D.birre.filter(x=>!sameId(x.id,bid)&&!sameId(x.id,b.id));D.assaggi=D.assaggi.filter(x=>!sameId(x.birraId,bid)&&!sameId(x.birraId,b.id));render();close()}catch(e){$('#terr').textContent='Non riesco a eliminarla.'}
   };
 }
 
 /* ---------- foto e codice a barre ---------- */
+/* domanda di conferma: Sì / No */
+function askSure(msg,yes){
+  return new Promise(ok=>{
+    const el=document.createElement('div');el.className='ask';
+    el.innerHTML=`<div class="askbox" role="alertdialog" aria-modal="true"><p>${esc(msg)}</p><div class="askbtns"><button class="btn2" data-a="0">No</button><button class="btn askyes" data-a="1">${esc(yes||'Sì')}</button></div></div>`;
+    const done=v=>{el.remove();ok(v)};
+    el.onclick=e=>{if(e.target===el)done(false)};
+    el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>done(b.dataset.a==='1'));
+    document.body.appendChild(el);el.querySelector('[data-a="0"]').focus();
+  });
+}
 function toCanvas(file,max){
   return new Promise(ok=>{
     const url=typeof file==='string'?file:URL.createObjectURL(file),i=new Image();
@@ -682,7 +703,8 @@ function showAdd(flash,wish){
     const q=norm(sn.value);
     if(q.length<3){$('#sres').innerHTML='';$('#step2').hidden=true;return}
     const m=D.birre.filter(b=>fuzzy([b.nome,b.birrificio].join(' '),q)).slice(0,6);
-    $('#sres').innerHTML=m.length?`<p class="note" style="margin:8px 0 4px">Ce l'avete già? Tocca per aprirla:</p>`+m.map(b=>`<button class="card hit" data-id="${esc(b.id)}"><div class="ph">${pic(b.foto,b.nome)}</div><div class="cb"><h3>${esc(b.nome)}</h3><p>${[b.birrificio,b.stile].filter(Boolean).map(esc).join(' · ')}</p></div></button>`).join(''):'<p class="note" style="margin:8px 0 0"><b>Non ce l\'avete.</b></p>';
+    const same=m.some(b=>norm(b.nome)===q);
+    $('#sres').innerHTML=m.length?(same?already('Attenzione: birra già in collezione','Toccala per aprirla.'):`<p class="note" style="margin:8px 0 4px">Forse ce l'avete già? Tocca per aprirla:</p>`)+m.map(b=>`<button class="card hit" data-id="${esc(b.id)}"><div class="ph">${pic(b.foto,b.nome)}</div><div class="cb"><h3>${esc(b.nome)}</h3><p>${[b.birrificio,b.stile].filter(Boolean).map(esc).join(' · ')}</p></div></button>`).join(''):'<p class="note" style="margin:8px 0 0"><b>Non ce l\'avete.</b></p>';
     $('#step2').hidden=false;
     $('#addnew').textContent=(m.length?'Nessuna di queste: aggiungi "':'Aggiungi "')+sn.value.trim()+'"';
     $('#sres').querySelectorAll('.hit').forEach(c=>c.onclick=()=>showFound(c.dataset.id));
@@ -738,11 +760,12 @@ function showConfirm(r,code,wish){
 
 
 /* Codice a barre già in collezione: schermata riassuntiva, niente foto da fare */
+const already=(t,sub)=>`<div class="already" role="alert"><span class="alic" aria-hidden="true">!</span><div><b>${t}</b>${sub?`<small>${sub}</small>`:''}</div></div>`;
 function showFound(id,code){
   const b=D.birre.find(x=>sameId(x.id,id));if(!b)return close();
   cur={view:'found',id};
   const a=avg(id),n=revsOf(id).length;
-  open(`<div class="flash"><b>Ce l'avete già!</b></div>
+  open(`${already('Attenzione: birra già in collezione','Non serve aggiungerla di nuovo.')}
   <div class="ph" style="border-radius:14px;max-height:52vh">${pic(b.foto,b.nome,1200)}${isDrunk(b)?'<b class="tag">Bevuta</b>':''}</div>
   <h2 style="margin-top:12px">${esc(b.nome)}</h2>
   <p class="meta">${[b.birrificio,b.stile,b.abv?b.abv+'% vol':'',b.paese].filter(Boolean).map(esc).join(' · ')}</p>
@@ -762,7 +785,7 @@ function newVariant(b,code){
 }
 function showFoundMany(list,code){
   cur={view:'found'};
-  open(`<div class="flash"><b>Con questo codice avete già ${list.length} birre</b></div>
+  open(`${already('Attenzione: con questo codice avete già '+list.length+' birre','Controlla se è una di queste prima di aggiungerla.')}
   <p class="note">È una di queste? Toccala per aprirla.</p>
   ${list.map(b=>`<button class="card" data-id="${esc(b.id)}" style="flex-direction:row;width:100%;margin-bottom:10px"><div class="ph" style="width:90px;flex:none">${pic(b.foto,b.nome)}</div><div class="cb"><h3>${esc(b.nome)}</h3><p>${[b.birrificio,b.stile,b.abv?b.abv+'%':''].filter(Boolean).map(esc).join(' · ')}</p><p class="by">${isDrunk(b)?'Bevuta':'Piena'}${b.posizione?' · '+esc(b.posizione):''}</p></div></button>`).join('')}
   <button class="btn2" id="fvar" style="width:100%;margin-top:6px">Nessuna di queste: è una variante nuova</button>
@@ -877,7 +900,7 @@ function showForm(b,flash,preset,wish,variant){
   const f=id=>$('#'+id);
   $('#seg').onclick=e=>{const k=e.target.closest('button');if(!k)return;stato=k.dataset.s;[...$('#seg').children].forEach(c=>c.setAttribute('aria-pressed',c===k))};
   const checkDup=()=>{const n=norm(f('f_nome').value);const d=n.length<3?[]:D.birre.filter(x=>x.id!==b.id&&similar(x.nome,n));
-    f('dup').innerHTML=d.length?`<div class="dup">Attenzione, c'è già: ${d.slice(0,3).map(x=>'<b>'+esc(x.nome)+'</b>'+(x.birrificio?' ('+esc(x.birrificio)+')':'')).join(', ')}</div>`:''};
+    f('dup').innerHTML=d.length?already('Attenzione: forse è già in collezione',d.slice(0,3).map(x=>esc(x.nome)+(x.birrificio?' ('+esc(x.birrificio)+')':'')).join(', ')):''};
   f('f_nome').addEventListener('input',checkDup);checkDup();
   const fill=async data=>{
     const empty=['f_nome','f_bir','f_st','f_abv','f_pa'].some(id=>!f(id).value.trim());
