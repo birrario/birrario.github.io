@@ -260,6 +260,39 @@ details{margin-top:18px}
 .bcill{width:104px;flex:none}
 .bcguide ul{margin:0;padding-left:18px;font-size:14px;line-height:1.4}
 .bcguide li+li{margin-top:4px}
+
+/* ---- foto armonizzate ---- */
+#grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(min-width:600px){#grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}}
+#grid .card{border-radius:14px}
+#grid .cb{padding:8px 9px 10px;gap:2px}
+#grid .cb h3{font-size:15px;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#grid .cb p{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#grid .cb .st{font-size:12px;margin-top:2px}#grid .cb .st small{font-size:11px}
+#grid .cb .avs{margin-top:3px}#grid .cb .avs .av{width:20px;height:20px;font-size:10px}
+#grid .cb .by{font-size:11px;padding-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#grid .tag{font-size:10px;top:5px;left:5px;padding:1px 6px}
+#grid .dots{bottom:5px}#grid .dots i{width:6px;height:6px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-right:48px}
+.pair.one{grid-template-columns:minmax(0,46%);justify-content:center;margin-right:0}
+.pair .ph{border-radius:12px;max-height:none}
+.zoomable{cursor:zoom-in}
+.fnd{display:grid;grid-template-columns:112px 1fr;gap:14px;align-items:start}
+.fnd .ph{border-radius:12px}
+.fnd h2{font-size:24px;margin:0 0 6px}
+.fnd .meta{font-size:14px;margin-top:2px}
+.fnd .st{margin-top:8px}
+.ph.thumb{width:72px;flex:none;border-radius:10px}
+.hit .ph{width:72px}
+.pick .ph{width:72px}
+.lbox{position:fixed;inset:0;z-index:70;background:#000e;display:flex;align-items:center;justify-content:center;padding:16px}
+.lbox img{max-width:100%;max-height:100%;object-fit:contain;border-radius:10px}
+.lbox .camx{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px}
+.already{background:var(--acc);border:0;color:#fff;padding:14px 16px;box-shadow:0 4px 14px #c8341f55}
+.already b{font-size:20px}.already small{opacity:.95}
+.alic{background:#fff;color:var(--acc)}
+.sh>.already:first-child{margin-right:52px}
+@media(prefers-color-scheme:dark){.already{background:#d23c26;color:#fff}}
 </style>
 </head>
 <body>
@@ -437,12 +470,12 @@ function render(){
   if(!D.birre.length){m.textContent='La collezione è vuota: aggiungi la prima birra con il tasto «Ricerca la birra» in alto.';m.style.display=''}
   else if(!total){m.textContent=$('#q').value?(qv.length>=3?'':'Scrivi almeno 3 lettere.'):sort==='exp'?'Nessuna bottiglia piena con la data "da bere entro".':'Nessuna birra con questi filtri.';m.style.display=''}
   else m.style.display='none';
-  $('#addq').innerHTML=qv.length>=3&&!total?`<div class="banner"><span><b>Non ce l'avete.</b> Se ha il codice a barre, usa il tasto <b>Codice</b>: così la prossima volta la riconoscete subito.</span></div><button class="btn wide" id="addNamed">Aggiungi "${esc(qv)}"</button>`:'';
+  $('#addq').innerHTML=qv.length>=3&&!total?`<div class="banner"><span><b>Non ce l'avete.</b> Se ha il codice a barre, usa il tasto <b>Ricerca la birra</b>: così la prossima volta la riconoscete subito.</span></div><button class="btn wide" id="addNamed">Aggiungi "${esc(qv)}"</button>`:'';
   $('#addq2').innerHTML=qv.length>=3&&total?`<button class="btn2" id="addNamed2" style="width:100%;margin-top:14px">Non è nessuna di queste? Aggiungi "${esc(qv)}"</button>`:'';
   const an=$('#addNamed')||$('#addNamed2');if(an)an.onclick=addNamed;
   if(!m.textContent)m.style.display='none';
   $('#more').style.display=total>shown?'':'none';$('#more').textContent='Mostra altre ('+(total-shown)+')';
-  $('#grid').innerHTML=list.map(b=>{const a=avg(b.id),who=tasters(b.id);return `<div class="card" role="button" tabindex="0" data-id="${esc(b.id)}"><div class="ph${b.foto2?' sw':''}">${b.foto2?`<div class="swp"><div class="sl">${pic(b.foto,b.nome)}</div><div class="sl">${pic(b.foto2,'Retro')}</div></div><div class="dots"><i class="on"></i><i></i></div>`:pic(b.foto,b.nome)}${isDrunk(b)?'<b class="tag">Bevuta</b>':''}${expTag(b)}</div><div class="cb"><h3>${esc(b.nome)}</h3><p>${esc(b.birrificio)}${b.stile?' · '+esc(b.stile):''}</p><div class="st">${a.n?stars(a.v)+`<small>${a.v.toFixed(1)} (${a.n})</small>`:'<small>nessun voto</small>'}</div>${who.length?`<div class="avs" title="Assaggiata da ${esc(who.join(', '))}">${who.map(p=>av(p)).join('')}</div>`:''}<p class="by">Aggiunta da <b style="color:${pcol(b.aggiuntaDa)}">${esc(b.aggiuntaDa||'?')}</b></p></div></div>`}).join('');
+  $('#grid').innerHTML=list.map(b=>{const a=avg(b.id),who=tasters(b.id);return `<div class="card" role="button" tabindex="0" data-id="${esc(b.id)}"><div class="ph${b.foto2?' sw':''}">${b.foto2?`<div class="swp"><div class="sl">${pic(b.foto,b.nome,300)}</div><div class="sl">${pic(b.foto2,'Retro',300)}</div></div><div class="dots"><i class="on"></i><i></i></div>`:pic(b.foto,b.nome,300)}${isDrunk(b)?'<b class="tag">Bevuta</b>':''}${expTag(b)}</div><div class="cb"><h3>${esc(b.nome)}</h3><p>${esc(b.birrificio)}${b.stile?' · '+esc(b.stile):''}</p><div class="st">${a.n?stars(a.v)+`<small>${a.v.toFixed(1)} (${a.n})</small>`:'<small>nessun voto</small>'}</div>${who.length?`<div class="avs" title="Assaggiata da ${esc(who.join(', '))}">${who.map(p=>av(p)).join('')}</div>`:''}<p class="by">da <b style="color:${pcol(b.aggiuntaDa)}">${esc(b.aggiuntaDa||'?')}</b></p></div></div>`}).join('');
 }
 
 function askPin(msg){
@@ -474,7 +507,7 @@ function showNews(){
   $('#newsGo').onclick=()=>{
     LS.set(key,Date.now());el.innerHTML='';cur={view:'news'};
     const bn=id=>(D.birre.find(b=>sameId(b.id,id))||{}).nome||'?';
-    open(`<h2>Novità</h2>${nb.length?'<h3 style="font-size:22px;margin:8px 0">Birre nuove</h3>'+nb.sort((a,b)=>b.data-a.data).map(b=>`<button class="card" data-id="${esc(b.id)}" style="flex-direction:row;width:100%;margin-bottom:10px"><div class="ph" style="width:80px;flex:none">${pic(b.foto,b.nome)}</div><div class="cb"><h3>${esc(b.nome)}</h3><p>${esc(b.birrificio)}</p><p class="by">Aggiunta da ${esc(b.aggiuntaDa)} il ${day(b.data)}</p></div></button>`).join(''):''}
+    open(`<h2>Novità</h2>${nb.length?'<h3 style="font-size:22px;margin:8px 0">Birre nuove</h3>'+nb.sort((a,b)=>b.data-a.data).map(b=>`<button class="card" data-id="${esc(b.id)}" style="flex-direction:row;width:100%;margin-bottom:10px"><div class="ph thumb">${pic(b.foto,b.nome)}</div><div class="cb"><h3>${esc(b.nome)}</h3><p>${esc(b.birrificio)}</p><p class="by">Aggiunta da ${esc(b.aggiuntaDa)} il ${day(b.data)}</p></div></button>`).join(''):''}
     ${nr.length?'<h3 style="font-size:22px;margin:14px 0 4px">Recensioni nuove</h3>'+nr.sort((a,b)=>b.data-a.data).map(t=>`<div class="rev" style="--pc:${pcol(t.persona)}"><div class="rh">${av(t.persona)}<span class="pname" style="color:${pcol(t.persona)}">${esc(t.persona)}</span></div> su <a href="#" data-id="${esc(t.birraId)}">${esc(bn(t.birraId))}</a> <span class="st">${t.voto?stars(t.voto):''}</span>${t.note?`<p>${esc(t.note)}</p>`:''}</div>`).join(''):''}`);
     sh.querySelectorAll('[data-id]').forEach(x=>x.onclick=e=>{e.preventDefault();showBeer(x.dataset.id)});
   };
@@ -547,8 +580,8 @@ function showBeer(id,flash,editRev){
   const a=avg(id),revs=revsOf(id);
   const er=editRev?revs.find(r=>sameId(r.id,editRev)):null;
   const acq=[b.acquistoData?'il '+day(b.acquistoData):'',b.acquistoLuogo?'a '+b.acquistoLuogo:'',b.prezzo?'per '+String(b.prezzo).replace('.',',')+' €':''].filter(Boolean).join(' ');
-  open(`${flashBox(flash)}<div class="gal">${`<div class="ph">${pic(b.foto,b.nome,1200)}</div>`}${b.foto2?`<div class="ph">${pic(b.foto2,'Retro',1200)}</div>`:''}</div>
-  ${b.foto2?'<p class="note">Scorri per vedere il retro.</p>':''}
+  open(`${flashBox(flash)}<div class="pair${b.foto2?'':' one'}"><div class="ph zoomable">${pic(b.foto,b.nome,1200)}</div>${b.foto2?`<div class="ph zoomable">${pic(b.foto2,'Retro',1200)}</div>`:''}</div>
+  <p class="note" style="text-align:center;margin-top:6px">Tocca una foto per ingrandirla.</p>
   <h2 style="margin-top:12px">${esc(b.nome)}</h2>
   <p class="meta">${[b.birrificio,b.stile,b.abv?b.abv+'% vol':'',b.paese].filter(Boolean).map(esc).join(' · ')}</p>
   <p class="meta">${isDrunk(b)?'Bevuta':'Piena'}${b.posizione?' · '+esc(b.posizione):''}</p>
@@ -590,6 +623,9 @@ function showBeer(id,flash,editRev){
 }
 
 /* ---------- foto e codice a barre ---------- */
+/* foto a tutto schermo: tocca per chiudere */
+document.addEventListener('click',e=>{const z=e.target.closest&&e.target.closest('.zoomable');if(!z)return;const im=z.querySelector('img');if(!im)return;
+  const el=document.createElement('div');el.className='lbox';el.innerHTML=`<img src="${im.src.replace(/sz=w\d+/,'sz=w1600')}" alt=""><button class="camx" aria-label="Chiudi">×</button>`;el.onclick=()=>el.remove();document.body.appendChild(el)});
 /* domanda di conferma: Sì / No */
 function askSure(msg,yes){
   return new Promise(ok=>{
@@ -766,11 +802,12 @@ function showFound(id,code){
   cur={view:'found',id};
   const a=avg(id),n=revsOf(id).length;
   open(`${already('Attenzione: birra già in collezione','Non serve aggiungerla di nuovo.')}
-  <div class="ph" style="border-radius:14px;max-height:52vh">${pic(b.foto,b.nome,1200)}${isDrunk(b)?'<b class="tag">Bevuta</b>':''}</div>
-  <h2 style="margin-top:12px">${esc(b.nome)}</h2>
+  <div class="fnd"><div class="ph zoomable">${pic(b.foto,b.nome,800)}${isDrunk(b)?'<b class="tag">Bevuta</b>':''}</div><div>
+  <h2>${esc(b.nome)}</h2>
   <p class="meta">${[b.birrificio,b.stile,b.abv?b.abv+'% vol':'',b.paese].filter(Boolean).map(esc).join(' · ')}</p>
-  <p class="meta">${isDrunk(b)?'Bevuta':'Piena'}${b.posizione?' · '+esc(b.posizione):''} · aggiunta da ${esc(b.aggiuntaDa||'?')}</p>
-  <div class="st" style="font-size:20px">${a.n?stars(a.v)+`<small>media ${a.v.toFixed(1)}</small>`:'<small>Ancora nessun voto</small>'}</div>
+  <p class="meta">${isDrunk(b)?'Bevuta':'Piena'}${b.posizione?' · '+esc(b.posizione):''}</p>
+  <p class="meta">Aggiunta da <b style="color:${pcol(b.aggiuntaDa)}">${esc(b.aggiuntaDa||'?')}</b></p>
+  <div class="st">${a.n?stars(a.v)+`<small>media ${a.v.toFixed(1)}</small>`:'<small>Ancora nessun voto</small>'}</div></div></div>
   <div class="acts"><button class="btn" id="fopen">${n?'Apri e leggi i commenti ('+n+')':'Apri la scheda'}</button><button class="btn2" id="fnext">Scansiona un'altra</button></div>
   <button class="btn2" id="fvar" style="width:100%;margin-top:12px">No, è una variante diversa</button>
   <p class="note">Alcuni birrifici usano lo stesso codice a barre per più birre o per annate diverse.</p>`);
@@ -787,7 +824,7 @@ function showFoundMany(list,code){
   cur={view:'found'};
   open(`${already('Attenzione: con questo codice avete già '+list.length+' birre','Controlla se è una di queste prima di aggiungerla.')}
   <p class="note">È una di queste? Toccala per aprirla.</p>
-  ${list.map(b=>`<button class="card" data-id="${esc(b.id)}" style="flex-direction:row;width:100%;margin-bottom:10px"><div class="ph" style="width:90px;flex:none">${pic(b.foto,b.nome)}</div><div class="cb"><h3>${esc(b.nome)}</h3><p>${[b.birrificio,b.stile,b.abv?b.abv+'%':''].filter(Boolean).map(esc).join(' · ')}</p><p class="by">${isDrunk(b)?'Bevuta':'Piena'}${b.posizione?' · '+esc(b.posizione):''}</p></div></button>`).join('')}
+  ${list.map(b=>`<button class="card" data-id="${esc(b.id)}" style="flex-direction:row;width:100%;margin-bottom:10px"><div class="ph thumb">${pic(b.foto,b.nome)}</div><div class="cb"><h3>${esc(b.nome)}</h3><p>${[b.birrificio,b.stile,b.abv?b.abv+'%':''].filter(Boolean).map(esc).join(' · ')}</p><p class="by">${isDrunk(b)?'Bevuta':'Piena'}${b.posizione?' · '+esc(b.posizione):''}</p></div></button>`).join('')}
   <button class="btn2" id="fvar" style="width:100%;margin-top:6px">Nessuna di queste: è una variante nuova</button>
   <button class="btn2" id="fnext" style="width:100%;margin-top:10px">Scansiona un'altra</button>`);
   sh.querySelectorAll('.card').forEach(c=>c.onclick=()=>showFound(c.dataset.id,code));
