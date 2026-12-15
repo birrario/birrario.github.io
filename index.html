@@ -293,6 +293,14 @@ details{margin-top:18px}
 .alic{background:#fff;color:var(--acc)}
 .sh>.already:first-child{margin-right:52px}
 @media(prefers-color-scheme:dark){.already{background:#d23c26;color:#fff}}
+
+.okbox{display:flex;gap:12px;align-items:center;background:#1f7a4d;color:#fff;border-radius:14px;padding:12px 14px;margin:0 52px 14px 0;box-shadow:0 4px 14px #1f7a4d44}
+.okbox b{display:block;font-size:19px;line-height:1.2}.okbox small{display:block;font-size:14px;opacity:.95;margin-top:2px}
+.okic{flex:none;width:34px;height:34px;border-radius:50%;background:#fff;color:#1f7a4d;font-weight:800;font-size:20px;display:flex;align-items:center;justify-content:center}
+.backbar{position:sticky;bottom:calc(-28px - env(safe-area-inset-bottom));margin:20px -18px 0;padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);z-index:3}
+.backbar .btn{width:100%}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1f7a4d;color:#fff;padding:12px 18px;border-radius:24px;font-weight:600;z-index:80;box-shadow:0 6px 18px #0004;transition:opacity .4s;white-space:nowrap}
+.toast.out{opacity:0}
 </style>
 </head>
 <body>
@@ -386,7 +394,7 @@ async function flush(){
       else await run(it.fn,...a.map(mapId));
       Q.shift();await saveQ();LS.set('birre33_idmap',IDMAP);
     }
-    const d=await run('getData');d.cercare=d.cercare||[];D=d;saveCache(d);render();
+    const d=await run('getData');d.cercare=d.cercare||[];D=d;saveCache(d);render();toast('✓ Inviato: ora lo vedono tutti');
   }catch(e){
     /* errore vero del server (non di rete): non blocca gli altri salvataggi */
     if(e&&e.message!=='pin'&&!isNet(e)&&Q.length){const it=Q.shift();await saveQ();sendErr='Non sono riuscito a inviare '+(it.fn==='saveBeer'?'"'+((it.args[0]||{}).nome||'una birra')+'"':'un salvataggio')+': rifallo, per favore.';flushing=false;showOffline();if(Q.length)return flush();try{const d=await run('getData');d.cercare=d.cercare||[];D=d;saveCache(d);render();if(cur&&cur.id&&String(cur.id).startsWith('tmp')&&!D.birre.some(x=>sameId(x.id,cur.id)))close()}catch(x){}return}
@@ -412,7 +420,7 @@ function showOffline(){
 }
 window.addEventListener('online',()=>{showOffline();flush()});
 window.addEventListener('offline',showOffline);
-const STILI=['Lager','Pils','Helles','Weizen','Blanche','IPA','Double IPA','APA','Pale Ale','Amber','Red Ale','Bock','Stout','Porter','Saison','Tripel','Dubbel','Quadrupel','Trappista','Sour','Lambic','Gose','Barley Wine','Senza glutine','Analcolica'];
+const STILI=['Lager','Pils','Helles','Märzen','Dunkel','Kellerbier','Kölsch','Rauchbier','Bock','Doppelbock','Weizen','Weizenbock','Blanche','Golden Ale','Blonde Ale','Pale Ale','APA','IPA','Session IPA','NEIPA','Double IPA','Black IPA','Bitter','ESB','Amber','Red Ale','Scotch Ale','Strong Ale','Belgian Ale','Saison','Bière de Garde','Dubbel','Tripel','Quadrupel','Trappista','Stout','Imperial Stout','Porter','Barley Wine','Sour','Berliner Weisse','Gose','Lambic','Kriek','Birra alla frutta','Italian Grape Ale','Birra di Natale','Senza glutine','Analcolica'];
 let D={persone:[],birre:[],assaggi:[],cercare:[],ia:false},me='',sort='new',cur=null,shown=60,view='coll',F={};
 {const u=LS.get('birrario_ui',null);if(u){F=u.F||{};sort=u.sort||'new'}}
 const saveUI=()=>LS.set('birrario_ui',{F,sort});
@@ -518,7 +526,7 @@ const ov=$('#ov'),sh=$('#sh');
 function open(html,closable=true){scanStop();sh.innerHTML=(closable?'<button class="x" aria-label="Chiudi" data-close>×</button>':'')+html;ov.classList.add('on');sh.scrollTop=0}
 function close(){scanStop();ov.classList.remove('on');cur=null}
 ov.addEventListener('click',e=>{if(e.target.closest('[data-close]')||(e.target===ov&&me))close()});
-const flashBox=t=>t?`<div class="flash">${esc(t)}</div>`:'';
+const flashBox=t=>!t?'':/^(Salvata|Recensione salvata|Recensione eliminata)/.test(t)?`<div class="okbox" role="status"><span class="okic" aria-hidden="true">✓</span><div><b>${esc(t.replace(/\.$/,''))}</b><small>È nella collezione: la vedono anche gli altri.</small></div></div>`:`<div class="flash">${esc(t)}</div>`;
 
 function pickPerson(){
   cur={view:'who'};
@@ -598,7 +606,9 @@ function showBeer(id,flash,editRev){
   <div class="acts"><button class="btn" id="saveT">${er?'Salva modifica':'Pubblica recensione'}</button>${er?'<button class="btn2" id="cancT">Annulla</button>':''}</div>
   <div class="err" id="terr"></div>
   ${revs.length?`<h3 style="font-size:22px;margin-top:18px">Recensioni (${revs.length})</h3>`+revs.map(t=>`<div class="rev" style="--pc:${pcol(t.persona)}"><div class="rh">${av(t.persona,'lg')}<span class="pname" style="color:${pcol(t.persona)}">${esc(t.persona)}</span><span class="st">${t.voto?stars(t.voto):''}</span><span class="note" style="margin:0">${day(t.data)}</span></div>${t.note?`<p>${esc(t.note)}</p>`:''}${t.persona===me?`<div class="acts"><button class="btn2 sm" data-er="${esc(t.id)}">Modifica</button><button class="btn2 sm danger" data-dr="${esc(t.id)}">Elimina</button></div>`:''}</div>`).join(''):''}
-  <div class="acts" style="margin-top:22px"><button class="btn2" id="edB">Modifica birra</button><button class="btn2 danger" id="delB">Elimina</button></div>`);
+  <div class="acts" style="margin-top:22px"><button class="btn2" id="edB">Modifica birra</button><button class="btn2 danger" id="delB">Elimina</button></div>
+  <div class="backbar"><button class="btn" id="backHome">‹ Torna alla collezione</button></div>`);
+  $('#backHome').onclick=()=>{close();window.scrollTo({top:0,behavior:'smooth'})};
   let v=er?Number(er.voto)||0:0;
   $('#myst').onclick=e=>{const k=e.target.closest('button');if(!k)return;v=+k.dataset.v;[...$('#myst').children].forEach((c,i)=>c.classList.toggle('on',i<v))};
   $('#drunk').onclick=async()=>{const val=isDrunk(b)?'piena':'bevuta';try{await act('setField',[b.id,'stato',val,me],null);b.stato=val;b.modificataDa=me;b.modificataIl=Date.now();render();showBeer(b.id)}catch(e){$('#terr').textContent='Non riesco a salvare.'}};
@@ -626,6 +636,44 @@ function showBeer(id,flash,editRev){
 /* foto a tutto schermo: tocca per chiudere */
 document.addEventListener('click',e=>{const z=e.target.closest&&e.target.closest('.zoomable');if(!z)return;const im=z.querySelector('img');if(!im)return;
   const el=document.createElement('div');el.className='lbox';el.innerHTML=`<img src="${im.src.replace(/sz=w\d+/,'sz=w1600')}" alt=""><button class="camx" aria-label="Chiudi">×</button>`;el.onclick=()=>el.remove();document.body.appendChild(el)});
+function toast(t){const o=document.querySelector('.toast');if(o)o.remove();const el=document.createElement('div');el.className='toast';el.textContent=t;document.body.appendChild(el);setTimeout(()=>el.classList.add('out'),2600);setTimeout(()=>el.remove(),3100)}
+/* elenco dei paesi in italiano, con Italia in cima; "Altro" per scriverlo a mano */
+const ISO='AD AE AF AG AI AL AM AO AR AS AT AU AW AZ BA BB BD BE BF BG BH BI BJ BM BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CK CL CM CN CO CR CU CV CW CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IM IN IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MG MH MK ML MM MN MO MQ MR MS MT MU MV MW MX MY MZ NA NC NE NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SI SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TG TH TJ TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VG VI VN VU WS XK YE ZA ZM ZW'.split(' ');
+let PAESI=null,PAESI_EN=null;
+function paesi(){
+  if(PAESI)return PAESI;
+  try{const it=new Intl.DisplayNames(['it'],{type:'region'}),en=new Intl.DisplayNames(['en'],{type:'region'});
+    PAESI=[];PAESI_EN={};
+    ISO.forEach(c=>{const n=c==='CZ'?'Repubblica Ceca':it.of(c);if(!n||n===c)return;PAESI.push(n);PAESI_EN[norm(en.of(c))]=n;PAESI_EN[norm(n)]=n});
+    PAESI_EN['cechia']=PAESI_EN['czechia']=PAESI_EN['czech republic']='Repubblica Ceca';PAESI_EN['usa']=PAESI_EN['united states']||'Stati Uniti';PAESI_EN['uk']=PAESI_EN['inghilterra']=PAESI_EN['england']=PAESI_EN['scotland']=PAESI_EN['scozia']=it.of('GB');
+    PAESI.sort((a,b)=>a.localeCompare(b,'it'));
+  }catch(e){PAESI=[]}
+  return PAESI;
+}
+const STILI_ALIAS={'pilsner':'Pils','pilsener':'Pils','witbier':'Blanche','wit':'Blanche','bianca':'Blanche','hefeweizen':'Weizen','weissbier':'Weizen','weizenbier':'Weizen','weiss':'Weizen','india pale ale':'IPA','american ipa':'IPA','west coast ipa':'IPA','new england ipa':'NEIPA','hazy ipa':'NEIPA','imperial ipa':'Double IPA','dipa':'Double IPA','american pale ale':'APA','blonde':'Blonde Ale','bionda':'Blonde Ale','golden':'Golden Ale','ambrata':'Amber','amber ale':'Amber','rossa':'Red Ale','irish red ale':'Red Ale','extra special bitter':'ESB','russian imperial stout':'Imperial Stout','fruit beer':'Birra alla frutta','christmas':'Birra di Natale','alcohol free':'Analcolica','analcolica':'Analcolica','gluten free':'Senza glutine','trappist':'Trappista','belgian strong ale':'Belgian Ale','triple':'Tripel','double':'Dubbel','quad':'Quadrupel','marzen':'Märzen','kolsch':'Kölsch','igA':'Italian Grape Ale','iga':'Italian Grape Ale'};
+function initStile(sel,inp){
+  const top=['Lager','Pils','IPA','Blanche','Weizen','Stout'];
+  const map={};STILI.forEach(n=>map[norm(n)]=n);for(const k in STILI_ALIAS)map[norm(k)]=STILI_ALIAS[k];
+  sel.innerHTML='<option value="">— Scegli lo stile —</option>'+top.map(n=>`<option>${esc(n)}</option>`).join('')+'<option disabled>──────────</option>'+STILI.filter(n=>!top.includes(n)).slice().sort((a,b)=>a.localeCompare(b,'it')).map(n=>`<option>${esc(n)}</option>`).join('')+'<option value="__altro">Altro: lo scrivo io</option>';
+  const sync=()=>{const v=inp.value.trim();
+    if(!v){sel.value='';inp.hidden=true;return}
+    const m=map[norm(v)];
+    if(m){sel.value=m;inp.value=m;inp.hidden=true}else{sel.value='__altro';inp.hidden=false}};
+  sel.onchange=()=>{if(sel.value==='__altro'){inp.value='';inp.hidden=false;inp.focus()}else{inp.value=sel.value;inp.hidden=true}};
+  inp._sync=sync;sync();
+}
+function initPaese(sel,inp,val){
+  const list=paesi();
+  if(!list.length){sel.remove();return}           /* telefono molto vecchio: resta il campo da scrivere */
+  const ita=list.find(n=>/^italia$/i.test(n))||'Italia';
+  sel.innerHTML='<option value="">— Scegli il paese —</option>'+`<option>${esc(ita)}</option>`+'<option disabled>──────────</option>'+list.filter(n=>n!==ita).map(n=>`<option>${esc(n)}</option>`).join('')+'<option value="__altro">Altro: lo scrivo io</option>';
+  const sync=()=>{const v=inp.value.trim();
+    if(!v){sel.value='';inp.hidden=true;return}
+    const m=PAESI_EN[norm(v.split(',')[0])];
+    if(m){sel.value=m;inp.value=m;inp.hidden=true}else{sel.value='__altro';inp.hidden=false}};
+  sel.onchange=()=>{if(sel.value==='__altro'){inp.value='';inp.hidden=false;inp.focus()}else{inp.value=sel.value;inp.hidden=true}};
+  inp._sync=sync;sync();
+}
 /* domanda di conferma: Sì / No */
 function askSure(msg,yes){
   return new Promise(ok=>{
@@ -915,9 +963,9 @@ function showForm(b,flash,preset,wish,variant){
   <label for="f_nome">Nome *</label><input class="in" id="f_nome" value="${esc(b.nome)}" autocomplete="off">
   <div id="dup"></div>
   <label for="f_bir">Birrificio</label><input class="in" id="f_bir" value="${esc(b.birrificio)}" list="l_bir" autocomplete="off">
-  <div class="row"><div><label for="f_st">Stile</label><input class="in" id="f_st" value="${esc(b.stile)}" list="l_st" autocomplete="off"></div>
+  <div class="row"><div><label for="f_sts">Stile</label><select class="in" id="f_sts"></select><input class="in" id="f_st" value="${esc(b.stile)}" list="l_st" autocomplete="off" placeholder="Scrivi lo stile" style="margin-top:8px"></div>
   <div><label for="f_abv">Gradazione %</label><input class="in" id="f_abv" inputmode="decimal" value="${esc(b.abv)}"></div></div>
-  <label for="f_pa">Paese</label><input class="in" id="f_pa" value="${esc(b.paese)}" list="l_pa" autocomplete="off">
+  <label for="f_pas">Paese</label><select class="in" id="f_pas"></select><input class="in" id="f_pa" value="${esc(b.paese)}" list="l_pa" autocomplete="off" placeholder="Scrivi il paese" style="margin-top:8px">
   <label for="f_pos">Dove si trova</label><input class="in" id="f_pos" value="${esc(b.posizione||(ed?'':'Casa di '+me))}" list="l_pos" autocomplete="off">
   <label>Stato</label><div class="seg" id="seg"><button data-s="piena" aria-pressed="${stato==='piena'}">Piena</button><button data-s="bevuta" aria-pressed="${stato==='bevuta'}">Bevuta</button></div>
   <label for="f_sc">Da bere entro (facoltativo)</label><input class="in" type="date" id="f_sc" value="${esc(ymd(b.scadenza))}">
@@ -938,6 +986,7 @@ function showForm(b,flash,preset,wish,variant){
   $('#seg').onclick=e=>{const k=e.target.closest('button');if(!k)return;stato=k.dataset.s;[...$('#seg').children].forEach(c=>c.setAttribute('aria-pressed',c===k))};
   const checkDup=()=>{const n=norm(f('f_nome').value);const d=n.length<3?[]:D.birre.filter(x=>x.id!==b.id&&similar(x.nome,n));
     f('dup').innerHTML=d.length?already('Attenzione: forse è già in collezione',d.slice(0,3).map(x=>esc(x.nome)+(x.birrificio?' ('+esc(x.birrificio)+')':'')).join(', ')):''};
+  initPaese(f('f_pas'),f('f_pa'));initStile(f('f_sts'),f('f_st'));
   f('f_nome').addEventListener('input',checkDup);checkDup();
   const fill=async data=>{
     const empty=['f_nome','f_bir','f_st','f_abv','f_pa'].some(id=>!f(id).value.trim());
@@ -949,7 +998,7 @@ function showForm(b,flash,preset,wish,variant){
     if(r&&r.limite){f('ai').textContent='Lettura automatica finita per oggi: completa a mano.';return}
     if(!r){f('ai').textContent='Non sono riuscito a leggerla: completa a mano.';return}
     const map={nome:'f_nome',birrificio:'f_bir',stile:'f_st',abv:'f_abv',paese:'f_pa'};
-    for(const k in map){const el=f(map[k]);if(el&&!el.value.trim()&&r[k])el.value=r[k]}
+    for(const k in map){const el=f(map[k]);if(el&&!el.value.trim()&&r[k]){el.value=r[k];if(el._sync)el._sync()}}
     f('ai').textContent='Dati letti dall\'etichetta: controllali.';checkDup();
   };
   f('file').onclick=async e=>{e.preventDefault();const d=await photoCapture('Fronte: l\'etichetta principale');if(!d)return;foto={data:d.split(',')[1],mime:'image/jpeg'};f('prev').innerHTML=`<img src="${d}" alt="">`;fill(foto.data)};
