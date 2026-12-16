@@ -671,6 +671,26 @@ function fuzzy(text,q){
   return q.split(/[^a-z0-9]+/).filter(Boolean).every(w=>t.includes(w)||(w.length>=4&&words.some(x=>Math.abs(x.length-w.length)<=2&&lev(x,w)<=(w.length>6?2:1))));
 }
 const similar=(a,b)=>{a=norm(a);b=norm(b);if(a.length<3||b.length<3)return false;return a.includes(b)||b.includes(a)||(Math.min(a.length,b.length)>5&&lev(a,b)<=2)};
+/* codici a barre: una birra può averne più di uno (separati da spazio); gli zeri iniziali non contano */
+const codesIn=v=>String(v||'').split(/\D+/).filter(c=>c.length>=6);
+const codesOf=b=>codesIn(b&&b.barcode);
+const zc=c=>String(c).replace(/^0+/,'');
+const hasCode=(b,code)=>codesOf(b).some(c=>zc(c)===zc(code));
+/* stessa birra per nome e birrificio (anche se scritti in modo un po' diverso) */
+const GENW=new Set('birra birre beer bier biere cerveza lager pils pilsner original originale premium classic classica bionda blonde blond rossa ambrata ale bottle bottiglia cl 33 33cl 330 330ml vol alc the la il'.split(' '));
+const words=s=>norm(s).split(/[^a-z0-9]+/).filter(Boolean);
+const coreName=(nome,bir)=>{const bw=new Set(words(bir));return words(nome).filter(w=>w.length>1&&!GENW.has(w)&&!bw.has(w)).join(' ')};
+const sameBeer=(x,r)=>{
+  if(!x||!r||!norm(r.nome))return false;
+  const bx=norm(x.birrificio),br=norm(r.birrificio);
+  const bs=bx&&br?similar(bx,br)||words(bx).some(w=>w.length>3&&words(br).includes(w)):null;
+  if(bs===false)return false;
+  if(similar(x.nome,r.nome))return true;
+  const bir=(x.birrificio||'')+' '+(r.birrificio||'');
+  const cx=coreName(x.nome,bir),cr=coreName(r.nome,bir);
+  if(bs&&cx===cr)return true;
+  return !!(cx&&cr&&cx.length>3&&cr.length>3&&similar(cx,cr));
+};
 const daysTo=d=>{if(!d)return null;const t=new Date(d);if(isNaN(t))return null;const now=new Date();now.setHours(0,0,0,0);return Math.round((t-now)/864e5)};
 const expTag=b=>{if(isDrunk(b))return '';const n=daysTo(b.scadenza);if(n==null)return '';return n<0?'<b class="tag warn">Scaduta</b>':n<=60?'<b class="tag warn">Scade presto</b>':''};
 const PCOL=['#e4572e','#2a9d8f','#7b5cd6','#e09f1f','#3a86ff','#d6336c'];
@@ -680,7 +700,7 @@ const ymd=d=>d?new Date(d).toLocaleDateString('sv-SE'):'';
 
 /* ---------- collezione ---------- */
 /* varianti (stesso codice a barre, o stesso nome e birrificio): schede separate ma una accanto all'altra, annata più recente prima */
-const gruppo=b=>{const bc=String(b.barcode||'').replace(/\D/g,'');return bc.length>=8?'c'+bc:'n'+norm(b.nome)+'|'+norm(b.birrificio)};
+const gruppo=b=>{const bc=codesOf(b).find(c=>c.length>=8);return bc?'c'+zc(bc):'n'+norm(b.nome)+'|'+norm(b.birrificio)};
 function vicine(list){
   if(ORD==='exp')return list;
   const pos=new Map(),G=new Map();
@@ -1145,7 +1165,7 @@ function showAdd(flash,wish){
 async function onCode(code){
   code=String(code).replace(/\D/g,'');
   const wish=cur&&cur.wish;
-  const have=D.birre.filter(b=>String(b.barcode)===code);
+  const have=D.birre.filter(b=>hasCode(b,code));
   if(have.length===1)return showFound(have[0].id,code);
   if(have.length>1)return showFoundMany(have,code);
   $('#st').innerHTML='<span class="spin"></span>Codice '+esc(code)+': cerco la birra…'+(D.ia?' (può volerci qualche secondo)':'');
@@ -1153,7 +1173,7 @@ async function onCode(code){
   if(navigator.onLine){r=await offLookup(code);if(!r){try{r=await run('lookupBarcode',code)}catch(e){}}}
   else{const base={barcode:code};if(wish){base.nome=wish.nome;base.birrificio=wish.birrificio}return showForm(base,'Sei senza internet: fai la foto e scrivi almeno il nome. Il resto lo completi dopo.',null,wish)}
   if(!cur||cur.view!=='add')return;
-  if(r&&r.nome)return showConfirm(r,code,wish);
+  if(r&&r.nome){const simili=D.birre.filter(x=>sameBeer(x,r));if(simili.length)return showMaybe(simili,r,code,wish);return showConfirm(r,code,wish)}
   const base={barcode:code};if(wish){base.nome=wish.nome;base.birrificio=wish.birrificio}
   showForm(base,'Non l\'ho trovata in automatico. Fai la foto dell\'etichetta: la leggo io.',null,wish);
 }
@@ -1169,6 +1189,25 @@ async function offLookup(code){
     if(p.image_front_url){try{const im=await fetch(p.image_front_url);if(im.ok){const c=await toCanvas(await im.blob(),1100);if(c){out.fotoData=c.toDataURL('image/jpeg',.8).split(',')[1];out.fotoMime='image/jpeg'}}}catch(e){}}
     return out;
   }catch(e){return null}
+}
+/* aggiunge un codice a barre a una birra che c'è già (così la prossima volta la riconosce subito) */
+async function addCode(b,code){
+  code=String(code||'').replace(/\D/g,'');if(!code||hasCode(b,code))return;
+  const bc=[...codesOf(b),code].join(' ');
+  const pend=Q.find(it=>it.fn==='saveBeer'&&it.opt&&sameId(it.opt.id,b.id));
+  if(pend||String(mapId(b.id)).startsWith('tmp')){ /* la birra è ancora in invio: aggiorno quello che sta partendo */
+    if(pend){pend.args[0].barcode=bc;pend.opt.barcode=bc;await saveQ()}b.barcode=bc;return}
+  const opt=Object.assign({},b,{barcode:bc});
+  try{await act('saveBeer',[{id:mapId(b.id),barcode:bc}],opt);b.barcode=bc}catch(e){}
+}
+function showMaybe(list,r,code,wish){
+  cur={view:'found'};
+  open(`${already('Attenzione: forse ce l\'hai già','La ricerca ha trovato "'+esc(r.nome)+'"'+(r.birrificio?' ('+esc(r.birrificio)+')':'')+'. Il codice a barre è diverso, ma il nome è uguale o quasi.')}
+  <p class="note">È ${list.length>1?'una di queste':'questa'}? Toccala: aggiungo il nuovo codice, così la prossima volta la riconosco subito.</p>
+  ${list.slice(0,6).map(b=>`<button class="card" data-id="${esc(b.id)}" style="flex-direction:row;width:100%;margin-bottom:10px"><div class="ph thumb">${pic(b.foto,b.nome)}</div><div class="cb"><h3>${esc(b.nome)}${b.annata?` <span class="yinl">${esc(b.annata)}</span>`:''}</h3><p>${[b.birrificio,b.stile,b.abv?b.abv+'%':''].filter(Boolean).map(esc).join(' · ')}</p><p class="by">Aggiunta da ${esc(b.aggiuntaDa||'?')}</p></div></button>`).join('')}
+  <button class="btn2" id="mno" style="width:100%;margin-top:6px">No, è un'altra birra</button>`);
+  sh.querySelectorAll('.card').forEach(c=>c.onclick=async()=>{const b=D.birre.find(x=>sameId(x.id,c.dataset.id));if(b){await addCode(b,code);render();showFound(b.id,code)}});
+  $('#mno').onclick=()=>showConfirm(r,code,wish);
 }
 function showConfirm(r,code,wish){
   cur={view:'confirm'};
@@ -1336,10 +1375,13 @@ function showForm(b,flash,preset,wish,variant){
   <div class="err" id="ferr"></div>`);
   const f=id=>$('#'+id);
   $('#seg').onclick=e=>{const k=e.target.closest('button');if(!k)return;stato=k.dataset.s;[...$('#seg').children].forEach(c=>c.setAttribute('aria-pressed',c===k))};
-  const checkDup=()=>{const n=norm(f('f_nome').value);const d=n.length<3?[]:D.birre.filter(x=>x.id!==b.id&&similar(x.nome,n));
-    f('dup').innerHTML=d.length?already('Attenzione: forse è già in collezione',d.slice(0,3).map(x=>esc(x.nome)+(x.birrificio?' ('+esc(x.birrificio)+')':'')).join(', ')):''};
+  let dups=[];
+  const checkDup=()=>{const n=norm(f('f_nome').value),r={nome:f('f_nome').value,birrificio:f('f_bir').value};
+    dups=n.length<3?[]:D.birre.filter(x=>!sameId(x.id,b.id)&&(similar(x.nome,n)||sameBeer(x,r)));
+    f('dup').innerHTML=dups.length?already('Attenzione: forse è già in collezione','Se è la stessa, toccala qui sotto: non serve aggiungerla di nuovo.')+dups.slice(0,4).map(x=>`<button class="btn2 dupb" data-id="${esc(x.id)}" style="width:100%;margin:6px 0 0;text-align:left">È questa: ${esc(x.nome)}${x.birrificio?' ('+esc(x.birrificio)+')':''} ›</button>`).join(''):'';
+    f('dup').querySelectorAll('.dupb').forEach(k=>k.onclick=async e=>{e.preventDefault();const x=D.birre.find(y=>sameId(y.id,k.dataset.id));if(!x)return;const bc=codesIn(f('f_bc').value)[0];if(bc&&!ed)await addCode(x,bc);render();showFound(x.id,bc)})};
   initPaese(f('f_pas'),f('f_pa'));initStile(f('f_sts'),f('f_st'));
-  f('f_nome').addEventListener('input',checkDup);checkDup();
+  f('f_nome').addEventListener('input',checkDup);f('f_bir').addEventListener('input',checkDup);checkDup();
   const fill=async data=>{
     const empty=['f_nome','f_bir','f_st','f_abv','f_pa'].some(id=>!f(id).value.trim());
     if(!D.ia||!empty){f('ai').textContent='';return}
@@ -1356,13 +1398,15 @@ function showForm(b,flash,preset,wish,variant){
   f('file').onclick=async e=>{e.preventDefault();const d=await photoCapture('Fronte: l\'etichetta principale');if(!d)return;foto={data:d.split(',')[1],mime:'image/jpeg'};f('prev').innerHTML=`<img src="${d}" alt="">`;fill(foto.data)};
   f('file2').onclick=async e=>{e.preventDefault();const d=await photoCapture('Retro: l\'etichetta dietro',true);if(!d)return;foto2=d.split(',')[1];f('prev2').innerHTML=`<img src="${d}" alt="">`;fill(foto2)};
   f('file3').onclick=async e=>{e.preventDefault();const d=await photoCapture('Il tappo','tappo');if(!d)return;foto3=d.split(',')[1];f('prev3').innerHTML=`<img src="${d}" alt="">`};
-  let okShared=false;
+  let okShared=false,okDup=false;
   const save=async next=>{
     const nome=f('f_nome').value.trim();
+    checkDup();
+    if(dups.length&&!ed&&!variant&&!okDup){okDup=true;f('ferr').textContent='Sembra che ce l\'abbiate già: guarda l\'avviso rosso sotto il nome. Se è davvero un\'altra birra, tocca di nuovo Salva.';f('dup').scrollIntoView({behavior:'smooth',block:'center'});return}
     if(!foto&&!b.foto){f('ferr').textContent='Manca la foto dell\'etichetta davanti.';return}
     if(!nome){f('ferr').textContent='Scrivi almeno il nome.';f('f_nome').focus();return}
-    const bc=f('f_bc').value.replace(/\D/g,'');
-    const other=bc&&D.birre.find(x=>String(x.barcode)===bc&&x.id!==b.id);
+    const bc=codesIn(f('f_bc').value).join(' ');
+    const other=bc&&D.birre.find(x=>codesIn(bc).some(c=>hasCode(x,c))&&x.id!==b.id);
     if(other&&!variant&&!okShared){okShared=true;f('ferr').textContent='Questo codice a barre è già di "'+other.nome+'". Se è una variante diversa, tocca di nuovo Salva.';f('f_bc').closest('details').open=true;return}
     if(other&&norm(other.nome)===norm(nome)){f('ferr').textContent='Esiste già "'+other.nome+'" con questo codice: cambia il nome della variante (es. aggiungi l\'annata o la versione).';f('f_nome').focus();return}
     const btns=sh.querySelectorAll('.acts button');btns.forEach(x=>x.disabled=true);f('saveB').textContent='Salvo…';
