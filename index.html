@@ -601,7 +601,7 @@ async function act(fn,args,opt){
 let sendErr='';
 const mapId=v=>(v&&IDMAP[v])||v;
 async function flush(){
-  if(flushing||!Q.length||!navigator.onLine)return;flushing=true;
+  if(flushing||!Q.length||!navigator.onLine)return;flushing=true;let fine=false;
   try{
     while(Q.length){
       const it=Q[0],a=JSON.parse(JSON.stringify(it.args));
@@ -610,11 +610,11 @@ async function flush(){
       else await run(it.fn,...a.map(mapId));
       Q.shift();await saveQ();LS.set('birre33_idmap',IDMAP);
     }
-    const d=await run('getData');d.cercare=d.cercare||[];D=d;saveCache(d);render();toast('✓ Inviato: ora lo vedono tutti');
+    const d=await run('getData');d.cercare=d.cercare||[];D=d;saveCache(d);applyQueue();render();if(!Q.length)toast('✓ Inviato: ora lo vedono tutti');fine=true;
   }catch(e){
     /* errore vero del server (non di rete): non blocca gli altri salvataggi */
-    if(e&&e.message!=='pin'&&!isNet(e)&&Q.length){const it=Q.shift();await saveQ();sendErr='Non sono riuscito a inviare '+(it.fn==='saveBeer'?'"'+((it.args[0]||{}).nome||'una birra')+'"':'un salvataggio')+': rifallo, per favore.';flushing=false;showOffline();if(Q.length)return flush();try{const d=await run('getData');d.cercare=d.cercare||[];D=d;saveCache(d);render();if(cur&&cur.id&&String(cur.id).startsWith('tmp')&&!D.birre.some(x=>sameId(x.id,cur.id)))close()}catch(x){}return}
-  }finally{flushing=false;showOffline()}
+    if(e&&e.message!=='pin'&&!isNet(e)&&Q.length){const it=Q.shift();await saveQ();sendErr='Non sono riuscito a inviare '+(it.fn==='saveBeer'?'"'+((it.args[0]||{}).nome||'una birra')+'"':'un salvataggio')+': rifallo, per favore.';flushing=false;showOffline();if(Q.length)return flush();try{const d=await run('getData');d.cercare=d.cercare||[];D=d;saveCache(d);applyQueue();render();if(cur&&cur.id&&String(cur.id).startsWith('tmp')&&!D.birre.some(x=>sameId(x.id,cur.id)))close()}catch(x){}return}
+  }finally{flushing=false;showOffline();if(fine&&Q.length&&navigator.onLine)setTimeout(flush,300)}
 }
 function applyQueue(){ /* rimette nella vista quello che è ancora in attesa */
   for(const it of Q){const o=it.opt;if(!o)continue;
@@ -1693,7 +1693,8 @@ async function refresh(){
   if(refreshing||document.hidden||!navigator.onLine||document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
   refreshing=true;
   try{const d=await run('getData');d.cercare=d.cercare||[];const sig=JSON.stringify([d.birre.length,d.assaggi.length,d.birre.map(b=>b.id+(b.modificataIl||'')+b.stato).join(),d.assaggi.map(t=>t.id+t.voto).join(),d.personeFoto]);
-    if(sig!==lastSig){lastSig=sig;D=d;saveCache(d);if(!ov.classList.contains('on'))render();else{showNews();showFavs()}}}catch(e){}
+    if(Q.length){refreshing=false;return flush()}
+    if(sig!==lastSig){lastSig=sig;D=d;saveCache(d);applyQueue();if(!ov.classList.contains('on'))render();else{showNews();showFavs()}}}catch(e){}
   refreshing=false;
 }
 setInterval(refresh,30000);
