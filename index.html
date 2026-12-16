@@ -264,7 +264,9 @@ details{margin-top:18px}
 /* ---- foto armonizzate ---- */
 #grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 @media(min-width:600px){#grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}}
-#grid .card{border-radius:14px}
+#grid .card{border-radius:14px;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;transition:transform .45s ease}
+#grid .card img{-webkit-touch-callout:none;-webkit-user-drag:none;pointer-events:none}#grid .card.pressing{transform:scale(.94)}#grid .card.pressed{transform:scale(.94);outline:2px solid #e4572e}
+.hint{font-size:12px;color:var(--mute);text-align:center;margin:10px 0 0}
 #grid .cb{padding:8px 9px 10px;gap:2px}
 #grid .cb h3{font-size:15px;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #grid .cb p{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -545,6 +547,7 @@ details{margin-top:18px}
 <div id="grid"></div>
 <div id="addq2"></div>
 <button class="btn2" id="more" style="display:none;width:100%;margin-top:16px"></button>
+<p class="hint" id="lphint" hidden>Per eliminare una birra, tienila premuta.</p>
 </section>
 <section id="v_stats" hidden></section>
 <section id="v_game" hidden></section>
@@ -746,7 +749,7 @@ function render(){
   const an=$('#addNamed')||$('#addNamed2');if(an)an.onclick=addNamed;
   if((nf||QF.length)&&!qv&&total)$('#addq').innerHTML=`<p class="fres">${total} ${total===1?'birra trovata':'birre trovate'}</p>`;
   if(!m.textContent)m.style.display='none';
-  $('#more').style.display=total>shown?'':'none';$('#more').textContent='Mostra altre ('+(total-shown)+')';
+  $('#lphint').hidden=!total;  $('#more').style.display=total>shown?'':'none';$('#more').textContent='Mostra altre ('+(total-shown)+')';
   $('#grid').innerHTML=list.map(b=>{const a=avg(b.id),who=tasters(b.id);const fl=bandiera(paeseIt(b.paese));return `<div class="card" role="button" tabindex="0" data-id="${esc(b.id)}"><div class="ph${b.foto2?' sw':''}">${fl?`<span class="cflag" title="${esc(paeseIt(b.paese))}">${fl}</span>`:''}${b.foto2?`<div class="swp"><div class="sl">${pic(b.foto,b.nome,300)}</div><div class="sl">${pic(b.foto2,'Retro',300)}</div></div><div class="dots"><i class="on"></i><i></i></div>`:pic(b.foto,b.nome,300)}${isDrunk(b)?'<b class="tag">Bevuta</b>':''}${b.annata?`<b class="ytag">${esc(b.annata)}</b>`:''}${expTag(b)}</div><div class="cb"><h3>${esc(b.nome)}</h3><p>${esc(b.birrificio)}${b.stile?' · '+esc(b.stile):''}</p><div class="st">${a.n?stars(a.v)+`<small>${a.v.toFixed(1)} (${a.n})</small>`:'<small>nessun voto</small>'}</div>${who.length?`<div class="avs" title="Assaggiata da ${esc(who.join(', '))}">${who.map(p=>av(p)).join('')}</div>`:''}<p class="by">da <b style="color:${pcol(b.aggiuntaDa)}">${esc(b.aggiuntaDa||'?')}</b></p></div></div>`}).join('');
 }
 
@@ -992,10 +995,13 @@ function showBeer(id,flash,editRev){
     try{const rid=mapId(x.dataset.dr);await act('deleteTaste',[rid,me],null);D.assaggi=D.assaggi.filter(r=>!sameId(r.id,rid)&&!sameId(r.id,x.dataset.dr));render();showBeer(b.id,'Recensione eliminata.')}catch(e){}
   }});
   $('#edB').onclick=()=>showForm(b);
-  $('#delB').onclick=async()=>{
-    if(!(await askSure('Sei sicuro di voler eliminare "'+b.nome+'"? Finisce nel cestino insieme ai suoi commenti.','Sì, elimina')))return;
-    try{const bid=mapId(b.id);await act('deleteBeer',[bid,me],null);D.birre=D.birre.filter(x=>!sameId(x.id,bid)&&!sameId(x.id,b.id));D.assaggi=D.assaggi.filter(x=>!sameId(x.birraId,bid)&&!sameId(x.birraId,b.id));render();close()}catch(e){$('#terr').textContent='Non riesco a eliminarla.'}
-  };
+  $('#delB').onclick=async()=>{if(await delBeer(b))close();else if($('#terr'))$('#terr').textContent=''};
+}
+/* elimina una birra (dalla scheda o tenendo premuta la foto nella collezione) */
+async function delBeer(b){
+  if(!(await askSure('Sei sicuro di voler eliminare "'+b.nome+'"? Finisce nel cestino insieme ai suoi commenti.','Sì, elimina')))return false;
+  try{const bid=mapId(b.id);await act('deleteBeer',[bid,me],null);D.birre=D.birre.filter(x=>!sameId(x.id,bid)&&!sameId(x.id,b.id));D.assaggi=D.assaggi.filter(x=>!sameId(x.birraId,bid)&&!sameId(x.birraId,b.id));render();toast('Eliminata: '+b.nome);return true}
+  catch(e){toast('Non riesco a eliminarla. Riprova.');return false}
 }
 
 /* ---------- foto e codice a barre ---------- */
@@ -1663,7 +1669,18 @@ $('#sort').onclick=e=>{const k=e.target.closest('button');if(!k)return;const a=k
   if(a==='all')return showFilters();
   if(a==='ord')return showOrdina();
   if(a==='dim')return k.dataset.k==='paese'?showNazioni():showDim(k.dataset.k)};
-$('#grid').onclick=e=>{const c=e.target.closest('.card');if(c)showBeer(c.dataset.id)};
+/* tieni premuto su una birra per eliminarla senza aprire la scheda */
+{let lp=null,lpDone=false;const g=$('#grid');
+  const stop=()=>{if(lp){clearTimeout(lp.t);lp.c.classList.remove('pressing');lp=null}};
+  g.addEventListener('pointerdown',e=>{const c=e.target.closest('.card');if(!c||e.button>0)return;lpDone=false;stop();
+    lp={c,x:e.clientX,y:e.clientY,t:setTimeout(()=>{const b=D.birre.find(x=>sameId(x.id,c.dataset.id));const cc=lp&&lp.c;stop();if(!b)return;lpDone=true;if(cc){cc.classList.add('pressed');setTimeout(()=>cc.classList.remove('pressed'),400)}delBeer(b)},600)};
+    setTimeout(()=>{if(lp&&lp.c===c)c.classList.add('pressing')},150)});
+  g.addEventListener('pointermove',e=>{if(lp&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>10)stop()});
+  ['pointerup','pointercancel','pointerleave'].forEach(n=>g.addEventListener(n,stop));
+  window.addEventListener('scroll',stop,{passive:true});
+  g.addEventListener('contextmenu',e=>{if(e.target.closest('.card'))e.preventDefault()});
+  g.onclick=e=>{const c=e.target.closest('.card');if(!c)return;if(lpDone){lpDone=false;e.preventDefault();return}showBeer(c.dataset.id)};
+}
 $('#grid').addEventListener('keydown',e=>{const c=e.target.closest('.card');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();showBeer(c.dataset.id)}});
 $('#grid').addEventListener('scroll',e=>{const w=e.target;if(!w.classList||!w.classList.contains('swp'))return;const n=Math.round(w.scrollLeft/w.clientWidth);w.parentNode.querySelectorAll('.dots i').forEach((d,k)=>d.classList.toggle('on',k===n))},true);
 $('#scanbtn').onclick=()=>{if(!me)return pickPerson();showAdd()};
