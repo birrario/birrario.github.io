@@ -1155,7 +1155,7 @@ async function onCode(code){
   if(!cur||cur.view!=='add')return;
   if(r&&r.nome)return showConfirm(r,code,wish);
   const base={barcode:code};if(wish){base.nome=wish.nome;base.birrificio=wish.birrificio}
-  showForm(base,r&&r.limite?'La ricerca automatica ha finito le prove gratuite di oggi. Fai la foto dell\'etichetta o scrivi a mano.':'Non l\'ho trovata in automatico. Fai la foto dell\'etichetta.',null,wish);
+  showForm(base,'Non l\'ho trovata in automatico. Fai la foto dell\'etichetta: la leggo io.',null,wish);
 }
 
 /* Open Food Facts chiamato direttamente dal telefono: evita il giro dal server quando la birra c'è */
@@ -1347,7 +1347,7 @@ function showForm(b,flash,preset,wish,variant){
     if(!navigator.onLine){f('ai').textContent='Senza internet la lettura automatica non funziona: scrivi tu.';return}
     let r=null;try{let small=data;const c=await toCanvas('data:image/jpeg;base64,'+data,800);if(c)small=c.toDataURL('image/jpeg',.72).split(',')[1];r=await run('readLabel',small)}catch(x){}
     if(!f('ai'))return;
-    if(r&&r.limite){f('ai').textContent='Lettura automatica finita per oggi: completa a mano.';return}
+    if(r&&r.limite){f('ai').textContent='Lettura automatica non disponibile ora: completa a mano o riprova tra un minuto.';return}
     if(!r){f('ai').textContent='Non sono riuscito a leggerla: completa a mano.';return}
     const map={nome:'f_nome',birrificio:'f_bir',stile:'f_st',abv:'f_abv',paese:'f_pa',annata:'f_an'};
     for(const k in map){const el=f(map[k]);if(el&&!el.value.trim()&&r[k]){el.value=r[k];if(el._sync)el._sync()}}
