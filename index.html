@@ -886,10 +886,8 @@ async function delBeer(b){
   catch(e){toast('Non riesco a eliminarla. Riprova.');return false}
 }
 
-/* ---------- fotocamera con sagoma: foto tutte uguali (3:4) ---------- */
-const LABEL='<svg viewBox="0 0 300 400" preserveAspectRatio="none"><rect x="22" y="30" width="256" height="340" rx="10" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="8"/><rect x="22" y="30" width="256" height="340" rx="10" fill="none" stroke="#e3b341" stroke-width="3.5" stroke-dasharray="10 6"/><path d="M22 70V40q0-10 10-10h30M238 30h30q10 0 10 10v30M278 330v30q0 10-10 10h-30M62 370H32q-10 0-10-10v-30" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg>';
-const CAP='<svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMid meet"><circle cx="150" cy="200" r="118" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="8"/><circle cx="150" cy="200" r="118" fill="none" stroke="#e3b341" stroke-width="3.5" stroke-dasharray="10 6"/></svg>';
-const TIPS={front:'Avvicinati finché l\'etichetta davanti riempie il rettangolo: dritta, a fuoco, senza riflessi. Il nome deve leggersi bene.',back:'Ora l\'etichetta dietro: riempi il rettangolo, dritta e a fuoco. Le scritte devono leggersi bene.',cap:'Avvicinati: il tappo deve riempire il cerchio, dritto e a fuoco.'};
+/* ---------- fotocamera libera: foto tutte uguali (3:4) ---------- */
+const TIPS={front:'Inquadra l\'etichetta davanti da vicino: dritta, a fuoco, senza riflessi. Il nome deve leggersi bene.',back:'Ora l\'etichetta dietro, da vicino: dritta e a fuoco. Le scritte devono leggersi bene.',cap:'Ora il tappo, da vicino: dritto e a fuoco.'};
 function photoCapture(title,kind,note){
   return new Promise(resolve=>{
     let stream=null,finished=false;
@@ -902,12 +900,12 @@ function photoCapture(title,kind,note){
     const shoot=async()=>{
       el.innerHTML=`<div class="camhead"><b>${esc(title)}</b><button class="camx" aria-label="Annulla">×</button></div>
       ${note?`<div class="camnote">${note}</div>`:''}
-      <div class="camview" id="cv"><video playsinline muted autoplay></video><div class="frame">${kind==='cap'?CAP:LABEL}</div></div>
+      <div class="camview" id="cv"><video playsinline muted autoplay></video></div>
       <p class="camtip">${TIPS[kind]}</p>
       <div class="cambar"><button class="btn2" id="cgal">Galleria</button><button class="shoot" id="cshot" aria-label="Scatta"></button><span style="width:96px"></span></div>`;
       el.querySelector('.camx').onclick=()=>finish(null);
       el.querySelector('#cgal').onclick=()=>pick.click();
-      const v=el.querySelector('video'),cv=el.querySelector('#cv'),fr=el.querySelector('.frame');
+      const v=el.querySelector('video'),cv=el.querySelector('#cv');
       try{
         const framed=(()=>{try{return window.self!==window.top}catch(e){return true}})();
         if(framed||!navigator.mediaDevices)throw new Error('no live camera');
@@ -915,7 +913,7 @@ function photoCapture(title,kind,note){
         if(finished){stop();return}
         v.srcObject=stream;await v.play().catch(()=>{});
       }catch(e){
-        el.querySelector('.camtip').textContent='Scatta la foto con la fotocamera del telefono o sceglila dalla galleria: dopo la sistemi nel riquadro.';fr.style.display='none';
+        el.querySelector('.camtip').textContent='Scatta la foto con la fotocamera del telefono o sceglila dalla galleria: dopo la sistemi nel riquadro.';
         const nat=document.createElement('button');nat.className='btn';nat.textContent='Fotocamera del telefono';nat.style.cssText='margin:0 16px 10px';
         nat.onclick=()=>{pick.setAttribute('capture','environment');pick.click()};el.querySelector('.cambar').before(nat);
         el.querySelector('#cshot').disabled=true;return;
@@ -923,10 +921,11 @@ function photoCapture(title,kind,note){
       el.querySelector('#cshot').onclick=()=>{
         if(!v.videoWidth)return;
         const W=cv.clientWidth,H=cv.clientHeight,k=Math.max(W/v.videoWidth,H/v.videoHeight),ox=(W-v.videoWidth*k)/2,oy=(H-v.videoHeight*k)/2;
-        const r=fr.getBoundingClientRect(),c0=cv.getBoundingClientRect();
+        /* fotocamera libera: si tiene la parte più grande (3:4) di quello che si vede, al centro */
+        const fw=W/H>3/4?H*3/4:W,fh=fw*4/3,fx=(W-fw)/2,fy=(H-fh)/2;
         const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
         stop();
-        review(c,{x:(r.left-c0.left-ox)/k,y:(r.top-c0.top-oy)/k,w:r.width/k,h:r.height/k});
+        review(c,{x:(fx-ox)/k,y:(fy-oy)/k,w:fw/k,h:fh/k});
       };
     };
     const review=(srcC,base)=>{
