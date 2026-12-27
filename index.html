@@ -990,8 +990,14 @@ async function confronta(dataUrl,list){
   }catch(e){return null}
 }
 /* tutto il controllo sulla foto davanti: {list, res (null = confronto immagini non disponibile), imp} */
+/* scarica la collezione aggiornata (così vede anche le birre appena aggiunte dagli altri) */
+async function aggiorna(){
+  if(!navigator.onLine)return;
+  try{const d=await Promise.race([run('getData'),new Promise((_,ko)=>setTimeout(()=>ko(new Error('timeout')),15000))]);D=d;saveCache(d);applyQueue();render()}catch(e){}
+}
 async function controllaDavanti(f1,aiP,exceptId,nome){
-  const r=(await aiP)||{};const imp=await impronta(f1);
+  const fresco=aggiorna();   /* parte insieme alla lettura dell'etichetta */
+  const r=(await aiP)||{};const imp=await impronta(f1);await fresco;
   const q={nome:nome||r.nome||'',birrificio:r.birrificio||''};
   const list=candidate(q,imp,exceptId);
   return {list,res:await confronta(f1,list),imp,r:q};

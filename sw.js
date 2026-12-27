@@ -1,5 +1,5 @@
 // Fa aprire l'app anche senza internet: tiene una copia dei file dell'app sul telefono.
-const CACHE = 'birrario-v20';
+const CACHE = 'birrario-v21';
 const SHELL = ['./', './index.html', './config.js', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
